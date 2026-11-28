@@ -9,3 +9,5 @@ if(BUILD_TESTING)
   add_test(NAME startup_smoke COMMAND dashtsumugi)
   set_tests_properties(startup_smoke PROPERTIES PASS_REGULAR_EXPRESSION "DashTsumugi pre-alpha")
 endif()
+
+install(TARGETS dashtsumugi RUNTIME DESTINATION bin)
