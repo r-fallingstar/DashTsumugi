@@ -1,0 +1,14 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+case "$1" in
+  start)
+    if /usr/bin/dashtsumugi >/dev/console 2>&1; then
+      echo 'DashTsumugi bench smoke: PASS' >/dev/console
+    else
+      echo 'DashTsumugi bench smoke: FAIL' >/dev/console
+      exit 1
+    fi
+    ;;
+  stop) ;;
+  *) exit 1 ;;
+esac
