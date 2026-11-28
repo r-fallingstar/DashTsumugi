@@ -34,3 +34,7 @@ ctest --test-dir build --output-on-failure
 ## License and independence
 
 GPL-3.0; see [LICENSE](LICENSE). Third-party integrations require separate license review. This independent project is not endorsed by Apple, Google, Toyota or Raspberry Pi. See [TRADEMARKS.md](TRADEMARKS.md).
+
+## OS image development
+
+See [bench OS build](docs/os-build.md). No downloadable image is available yet.
