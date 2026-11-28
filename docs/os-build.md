@@ -15,7 +15,7 @@ bash scripts/build-image.sh /absolute/path/to/buildroot-2025.02.20 configure
 bash scripts/build-image.sh /absolute/path/to/buildroot-2025.02.20 build
 ```
 
-Outputs: `out/rpi3-arm64/images/sdcard.img`, compressed image and SHA256SUMS under `dist/`, legal material under `legal-info/`. The root login is disabled by design; this first configuration is not an interactive development OS. A local, non-network boot smoke mechanism and physical boot validation are follow-up work. Keep using Pi OS Lite for interactive development. Never publish the generated image until the release checklist passes.
+Outputs: `out/rpi3-arm64/images/sdcard.img`, compressed image and SHA256SUMS under `dist/`, legal material under `legal-info/`. The root login is disabled by design; this first configuration is not an interactive development OS. A one-shot local console smoke check runs at boot; physical boot validation is still pending. Keep using Pi OS Lite for interactive development. Never publish the generated image until the release checklist passes.
 
 ## Distribution gate
 
@@ -26,3 +26,5 @@ Outputs: `out/rpi3-arm64/images/sdcard.img`, compressed image and SHA256SUMS und
 - Build a first-run wizard and documented recovery path before user-facing release.
 
 The script is a scaffold and has not yet been run end-to-end. Buildroot legal-info is an aid, not legal clearance.
+
+For the manual full-build CI and physical boot checklist, see [bench boot](bench-boot.md). The public CI does not upload image artifacts before redistribution review.
