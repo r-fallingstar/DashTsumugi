@@ -1,15 +1,25 @@
 # Roadmap
 
-All milestones are planned, not promises of compatibility or delivery dates.
+All milestones are development goals, not compatibility promises or delivery dates. See [product vision](vision.md).
 
-- [ ] M0: repository, host smoke test, CI, dependency and trademark review.
-- [ ] M1: Pi 3 B+ bench baseline; compare OS architectures, boot time, memory, thermals and decode latency.
-- [ ] M2: wired Android Auto using a reviewed upstream backend; verify current phone interoperability.
-- [ ] M3: CarPlay feasibility with supported dongle/backend, licensing and sensor path review.
-- [ ] M4: simulated speed and location injection; verify whether phone navigation actually uses data.
-- [ ] M5: isolated pulse capture and GNSS/IMU integration on bench.
-- [ ] M6: identify AWS210 OEM display, touch, audio, reverse and power interfaces; hardware fallback validation.
-- [ ] M7: stationary vehicle integration by qualified personnel; document failures and limitations.
-- [ ] M8: independent safety review, controlled validation, public release readiness.
+## Core
 
-Do not purchase or integrate hardware solely on the basis of unverified research notes.
+- [x] M0a: repository, host smoke test and initial CI.
+- [ ] M0b: dependency and trademark review.
+- [ ] M1: Buildroot bench image, Pi 3 B+ performance baseline, compare OS architectures.
+- [ ] M2: wired Android Auto, touch, audio and microphone; validate current phone interoperability.
+- [ ] M3: Apple CarPlay feasibility, including dongle/backend and licensing review.
+- [ ] M4: wireless connectivity, automatic reconnection, latency and boot optimization.
+- [ ] M5: AWS210 OEM display, touch, audio, reverse and power interfaces; independent fallback validation.
+- [ ] M6: simulated speed/location injection, isolated pulse capture, GNSS/IMU; verify phone-side positioning behavior.
+- [ ] M7: first-run setup, flashable images, recovery, source and license distribution audit.
+- [ ] M8: stationary integration, controlled validation, independent safety review and release readiness.
+
+## Independent future extensions
+
+- Media: local music and secure-park-only video.
+- Vehicle Insights: hybrid monitor, fuel/electric economy and trip history.
+- Camera and ADAS: offline/bench advisory perception and warnings; no vehicle actuation.
+- Native navigation and additional vehicle/SBC adapters.
+
+Optional extensions must not become blockers for smartphone projection. Do not purchase or integrate hardware solely on the basis of unverified research notes.

@@ -1,8 +1,8 @@
 # DashTsumugi
 
-*Connecting generations of vehicles.*
+**Keep your car. Upgrade your drive.**
 
-A modular, lightweight automotive infotainment retrofit platform for Linux.
+An affordable, modular, lightweight automotive infotainment retrofit platform for Linux, especially for vehicles with factory navigation that cannot readily be replaced. Our goal is a modern, responsive navigation and media experience while preserving OEM displays and functions.
 
 [日本語](README.ja.md) | [Architecture](docs/architecture.md) | [Roadmap](docs/roadmap.md) | [Safety](docs/safety.md)
 
@@ -11,6 +11,8 @@ A modular, lightweight automotive infotainment retrofit platform for Linux.
 This is an experimental development project. No smartphone projection or vehicle integration is implemented or validated yet. Do not install this prototype in a vehicle.
 
 ## Goals
+
+Smartphone projection comes first. See [product vision](docs/vision.md) for optional media, vehicle information and advisory ADAS research. These extensions are not required for the core.
 
 - Android Auto and Apple CarPlay projection, subject to protocol and licensing feasibility.
 - Low-latency rendering and fast startup on modest hardware.
