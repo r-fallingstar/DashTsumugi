@@ -1,0 +1,48 @@
+name: Full bench OS build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bench-os-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git rsync cpio unzip bc wget file python3 libncurses-dev libssl-dev xz-utils bzip2 patch perl findutils diffutils gzip tar sed make
+      - name: Fetch upstream for development build
+        run: |
+          version=$(cat os/buildroot/version.txt)
+          git clone --depth 1 --branch "$version" https://gitlab.com/buildroot.org/buildroot.git "$RUNNER_TEMP/buildroot"
+          git -C "$RUNNER_TEMP/buildroot" rev-parse HEAD
+      - name: Build image locally on runner
+        run: bash scripts/build-image.sh "$RUNNER_TEMP/buildroot" build
+      - name: Verify image and installed binary
+        run: |
+          out=out/rpi3-arm64
+          test -s "$out/images/sdcard.img"
+          test -x "$out/target/usr/bin/dashtsumugi"
+          readelf -h "$out/target/usr/bin/dashtsumugi" | grep -E 'Machine:.*AArch64'
+          test -x "$out/target/etc/init.d/S99dashtsumugi"
+          (cd "$out/dist" && sha256sum -c SHA256SUMS)
+          xz -t "$out/dist/DashTsumugi-rpi3-arm64-bench.img.xz"
+          test -s "$out/legal-info/manifest.csv"
+          test -s "$out/dashtsumugi-source.tar.gz"
+      - name: Summarize without publishing binaries
+        run: |
+          out=out/rpi3-arm64
+          {
+            echo '## Bench image build'
+            echo 'Build only; physical boot and redistribution audit remain pending.'
+            echo 'No image, firmware, source archive or license bundle is uploaded.'
+            echo '~~~'
+            ls -lh "$out/images/sdcard.img" "$out/dist/"*.xz
+            cat "$out/dist/SHA256SUMS"
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"

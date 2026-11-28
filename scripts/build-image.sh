@@ -23,6 +23,8 @@ from pathlib import Path
 p = Path(sys.argv[1])
 settings = {
     "BR2_INSTALL_LIBSTDCPP": "y",
+    "BR2_INIT_BUSYBOX": "y",
+    "BR2_TOOLCHAIN_BUILDROOT_GLIBC": "y",
     "BR2_PACKAGE_DASHTSUMUGI": "y",
     "BR2_TARGET_GENERIC_HOSTNAME": '"dashtsumugi"',
     "BR2_SYSTEM_DHCP": '""',
@@ -34,14 +36,17 @@ lines.extend("# " + key + " is not set" if value == "n" else key + "=" + value f
 p.write_text("\n".join(lines) + "\n")
 PY
 make "${args[@]}" olddefconfig
-grep -qx 'BR2_PACKAGE_DASHTSUMUGI=y' "$out/.config"
+for setting in BR2_PACKAGE_DASHTSUMUGI BR2_INIT_BUSYBOX BR2_aarch64; do
+  grep -qx "$setting=y" "$out/.config"
+done
 [[ $mode == build ]] || exit 0
-[[ -z $(git -C "$repo" status --porcelain --untracked-files=no) ]] || { echo "Commit tracked changes before building the image" >&2; exit 1; }
+[[ -z $(git -C "$repo" status --porcelain) ]] || { echo "Commit tracked changes before building the image" >&2; exit 1; }
 # Stage only the application inputs, outside the source-copy recursion.
 stage="$out/app-source"
+rm -rf -- "$stage"
 mkdir -p "$stage"
-cp "$repo/CMakeLists.txt" "$repo/LICENSE" "$stage/"
-rsync -a --delete "$repo/src/" "$stage/src/"
+# Copy committed files only, not untracked files or build output.
+git -C "$repo" archive HEAD CMakeLists.txt LICENSE src | tar -xf - -C "$stage"
 printf 'DASHTSUMUGI_OVERRIDE_SRCDIR = %s\n' "$stage" > "$out/local.mk"
 make "${args[@]}" dashtsumugi-dirclean
 make "${args[@]}"
