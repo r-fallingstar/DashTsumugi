@@ -1,0 +1,28 @@
+# Build outputs
+/build*/
+/out/
+CMakeUserPresets.json
+compile_commands.json
+*.o
+*.a
+*.so
+# Local credentials, logs and private research
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+*.pcap
+*.pcapng
+/private/
+/local/
+/captures/
+*.img
+*.img.xz
+# IDE
+.vscode/
+.idea/
+.DS_Store
