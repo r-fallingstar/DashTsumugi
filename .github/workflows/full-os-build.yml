@@ -46,7 +46,7 @@ jobs:
           test -s "$out/dashtsumugi-source.tar.gz"
           legal="$out/legal-info"
           (cd "$legal" && sha256sum -c SHA256SUMS.dashtsumugi)
-          tar -tzf "$legal"/buildroot-*.tar.gz | grep -q '/Makefile$'
+          tar -tzf "$legal"/buildroot-*.tar.gz | grep '/Makefile$' > /dev/null
           test -s "$legal/build-info.txt"
           if [ -s "$legal/unexpected-warnings.txt" ]; then
             echo '::error::Unexpected legal-info warnings:'
