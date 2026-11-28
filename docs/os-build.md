@@ -1,0 +1,28 @@
+# Bench OS build / OSイメージの試作
+
+No supported downloadable image exists yet. Build only on an unprivileged Linux host, not on the Pi. The first image contains the console smoke binary, not a projection receiver or setup UI. Do not attach it to a vehicle.
+
+Install Buildroot prerequisites (Ubuntu example):
+
+```sh
+sudo apt-get install build-essential git rsync cpio unzip bc wget file python3 libncurses-dev libssl-dev xz-utils
+```
+
+Obtain the version in `os/buildroot/version.txt` from https://buildroot.org/download.html, verify its PGP signature using a trusted upstream signing key, then extract it outside the project. Buildroot downloads additional sources during the build.
+
+```sh
+bash scripts/build-image.sh /absolute/path/to/buildroot-2025.02.20 configure
+bash scripts/build-image.sh /absolute/path/to/buildroot-2025.02.20 build
+```
+
+Outputs: `out/rpi3-arm64/images/sdcard.img`, compressed image and SHA256SUMS under `dist/`, legal material under `legal-info/`. The root login is disabled by design; this first configuration is not an interactive development OS. A local, non-network boot smoke mechanism and physical boot validation are follow-up work. Keep using Pi OS Lite for interactive development. Never publish the generated image until the release checklist passes.
+
+## Distribution gate
+
+- Audit exact target packages and firmware redistribution terms; review all legal-info warnings and omissions.
+- Supply complete corresponding source, patches, build/install scripts, config and notices as applicable. Do not blindly distribute host-sources or restricted blobs.
+- Generate SBOM, checksums and release provenance; review licenses and vulnerabilities.
+- Validate SD boot on the Pi 3 B+, display, power-loss handling and default security. No vehicle use until safety review.
+- Build a first-run wizard and documented recovery path before user-facing release.
+
+The script is a scaffold and has not yet been run end-to-end. Buildroot legal-info is an aid, not legal clearance.
