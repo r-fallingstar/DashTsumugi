@@ -36,13 +36,14 @@ PY
 make "${args[@]}" olddefconfig
 grep -qx 'BR2_PACKAGE_DASHTSUMUGI=y' "$out/.config"
 [[ $mode == build ]] || exit 0
+[[ -z $(git -C "$repo" status --porcelain --untracked-files=no) ]] || { echo "Commit tracked changes before building the image" >&2; exit 1; }
 # Stage only the application inputs, outside the source-copy recursion.
 stage="$out/app-source"
 mkdir -p "$stage"
 cp "$repo/CMakeLists.txt" "$repo/LICENSE" "$stage/"
 rsync -a --delete "$repo/src/" "$stage/src/"
 printf 'DASHTSUMUGI_OVERRIDE_SRCDIR = %s\n' "$stage" > "$out/local.mk"
-make "${args[@]}" dashtsumugi-rebuild
+make "${args[@]}" dashtsumugi-dirclean
 make "${args[@]}"
 make "${args[@]}" legal-info
 # Preserve our own corresponding source separately (local packages may be omitted).
