@@ -23,3 +23,7 @@ flowchart TD
 - Keep vehicle-specific pinouts and display timing out of the common core.
 
 Performance targets (not measured): 30 fps baseline, 60 fps stretch, under 100 ms touch-to-display latency, OS/application ready within 10 seconds if feasible. Measure phone connection separately.
+
+## Optional extensions
+
+See [ADR 0002](adr/0002-projection-first.md). Optional media, vehicle insights, camera and advisory ADAS research must not block or degrade projection. Use capability-based activation, isolated processes and bounded local data interfaces. OEM fallback is independent of extensions. No safety-critical vehicle actuation.
