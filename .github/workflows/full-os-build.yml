@@ -11,7 +11,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+      - name: Restore Buildroot download cache
+        # Source tarballs only; Buildroot re-verifies every download against its hash files.
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/buildroot-dl
+          key: buildroot-dl-${{ hashFiles('os/buildroot/version.txt') }}-${{ hashFiles('scripts/build-image.sh', 'os/buildroot/**') }}
+          restore-keys: |
+            buildroot-dl-${{ hashFiles('os/buildroot/version.txt') }}-
       - name: Install host dependencies
         run: |
           sudo apt-get update
@@ -22,6 +30,8 @@ jobs:
           git clone --depth 1 --branch "$version" https://gitlab.com/buildroot.org/buildroot.git "$RUNNER_TEMP/buildroot"
           git -C "$RUNNER_TEMP/buildroot" rev-parse HEAD
       - name: Build image locally on runner
+        env:
+          BR2_DL_DIR: ${{ runner.temp }}/buildroot-dl
         run: bash scripts/build-image.sh "$RUNNER_TEMP/buildroot" build
       - name: Verify image and installed binary
         run: |
@@ -34,6 +44,15 @@ jobs:
           xz -t "$out/dist/DashTsumugi-rpi3-arm64-bench.img.xz"
           test -s "$out/legal-info/manifest.csv"
           test -s "$out/dashtsumugi-source.tar.gz"
+          legal="$out/legal-info"
+          (cd "$legal" && sha256sum -c SHA256SUMS.dashtsumugi)
+          tar -tzf "$legal"/buildroot-*.tar.gz | grep -q '/Makefile$'
+          test -s "$legal/build-info.txt"
+          if [ -s "$legal/unexpected-warnings.txt" ]; then
+            echo '::error::Unexpected legal-info warnings:'
+            cat "$legal/unexpected-warnings.txt"
+            exit 1
+          fi
       - name: Summarize without publishing binaries
         run: |
           out=out/rpi3-arm64
@@ -44,5 +63,13 @@ jobs:
             echo '~~~'
             ls -lh "$out/images/sdcard.img" "$out/dist/"*.xz
             cat "$out/dist/SHA256SUMS"
+            echo '~~~'
+            echo '### Build info'
+            echo '~~~'
+            cat "$out/legal-info/build-info.txt"
+            echo '~~~'
+            echo '### legal-info warnings (expected: Buildroot source, saved separately)'
+            echo '~~~'
+            cat "$out/legal-info/warnings.txt"
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"
