@@ -1,0 +1,1 @@
+source "$BR2_EXTERNAL_DASHTSUMUGI_PATH/package/dashtsumugi/Config.in"
