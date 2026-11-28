@@ -1,2 +1,36 @@
 # DashTsumugi
-A lightweight, modular, open-source automotive infotainment retrofit platform with smartphone projection and vehicle sensor integration.
+
+*Connecting generations of vehicles.*
+
+A modular, lightweight automotive infotainment retrofit platform for Linux.
+
+[日本語](README.ja.md) | [Architecture](docs/architecture.md) | [Roadmap](docs/roadmap.md) | [Safety](docs/safety.md)
+
+## Status: pre-alpha
+
+This is an experimental development project. No smartphone projection or vehicle integration is implemented or validated yet. Do not install this prototype in a vehicle.
+
+## Goals
+
+- Android Auto and Apple CarPlay projection, subject to protocol and licensing feasibility.
+- Low-latency rendering and fast startup on modest hardware.
+- Vehicle speed, GNSS and dead reckoning, subject to phone-side validation.
+- Vehicle-specific adapters that preserve OEM displays and functions.
+- Local-first operation without mandatory telemetry.
+
+Initial bench platform: Raspberry Pi 3 Model B+ (1 GB RAM). Initial vehicle target: Toyota Crown S210 facelift, AWS210 hybrid. Neither target is validated.
+
+## Build the host smoke test
+
+Requires CMake 3.20+ and a C++20 compiler.
+
+```sh
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+./build/dashtsumugi
+```
+
+## License and independence
+
+GPL-3.0; see [LICENSE](LICENSE). Third-party integrations require separate license review. This independent project is not endorsed by Apple, Google, Toyota or Raspberry Pi. See [TRADEMARKS.md](TRADEMARKS.md).
