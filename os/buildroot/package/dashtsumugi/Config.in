@@ -1,0 +1,5 @@
+config BR2_PACKAGE_DASHTSUMUGI
+	bool "dashtsumugi"
+	depends on BR2_INSTALL_LIBSTDCPP
+	help
+	  DashTsumugi pre-alpha bench smoke application.

@@ -13,3 +13,7 @@
 [英語版](README.md) | [設計](docs/architecture.md) | [ロードマップ](docs/roadmap.md) | [安全](docs/safety.md)
 
 ビルド手順は英語版READMEを参照してください。ライセンスはGPL-3.0です。
+
+## OSイメージ開発
+
+[試作OSの構築手順](docs/os-build.md)を参照してください。配布イメージはまだありません。

@@ -1,0 +1,25 @@
+name: OS configuration check
+on:
+  pull_request:
+    paths:
+      - 'os/**'
+      - 'scripts/build-image.sh'
+      - '.github/workflows/build-os.yml'
+      - 'CMakeLists.txt'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  configure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell syntax
+        run: bash -n scripts/build-image.sh
+      - name: Fetch pinned upstream for configuration check only
+        run: |
+          version=$(cat os/buildroot/version.txt)
+          git clone --depth 1 --branch "$version" https://gitlab.com/buildroot.org/buildroot.git "$RUNNER_TEMP/buildroot"
+      - name: Check configuration
+        run: bash scripts/build-image.sh "$RUNNER_TEMP/buildroot" configure
