@@ -43,6 +43,7 @@ done
 [[ -z $(git -C "$repo" status --porcelain) ]] || { echo "Commit tracked changes before building the image" >&2; exit 1; }
 # Stage only the application inputs, outside the source-copy recursion.
 stage="$out/app-source"
+rm -rf -- "$stage"
 mkdir -p "$stage"
 # Copy committed files only, not untracked files or build output.
 git -C "$repo" archive HEAD CMakeLists.txt LICENSE src | tar -xf - -C "$stage"
