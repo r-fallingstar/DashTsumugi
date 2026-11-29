@@ -1,11 +1,22 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
+# /dev/console is the last console= in cmdline.txt (serial ttyAMA0 on the Pi),
+# so also write to the HDMI text console tty1 for monitor-only bench tests.
+say() {
+  echo "$1" >/dev/console
+  [ -c /dev/tty1 ] && echo "$1" >/dev/tty1
+  return 0
+}
 case "$1" in
   start)
-    if /usr/bin/dashtsumugi >/dev/console 2>&1; then
-      echo 'DashTsumugi bench smoke: PASS' >/dev/console
+    output=$(/usr/bin/dashtsumugi 2>&1)
+    status=$?
+    say "$output"
+    read -r uptime _ </proc/uptime
+    if [ "$status" -eq 0 ]; then
+      say "DashTsumugi bench smoke: PASS (uptime ${uptime}s)"
     else
-      echo 'DashTsumugi bench smoke: FAIL' >/dev/console
+      say "DashTsumugi bench smoke: FAIL (exit $status, uptime ${uptime}s)"
       exit 1
     fi
     ;;
