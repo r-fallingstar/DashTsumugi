@@ -42,14 +42,24 @@ struct Surface {
 
 std::uint32_t pack(const PixelFormat& format, Rgb color);
 
-// Fill the surface with the background and draw the image centred. Returns false
-// if the format is unsupported or the image does not fit.
-bool draw_centered(const Surface& surface, const Image& image, Rgb background);
+// Gap around the boot logo, in pixels.
+inline constexpr int kLogoMargin = 16;
+
+// Fill the surface with the background and draw the image with its top-left corner
+// at (left, top). Returns false if the format is unsupported or the image does not fit.
+bool draw_image(const Surface& surface, const Image& image, int left, int top, Rgb background);
 
 // Pick the largest built-in logo that fits in the given screen width.
 const Image& logo_for_width(int screen_width);
 
-// Draw the logo on a Linux framebuffer device. On failure, returns false and sets error.
-bool show_on_framebuffer(const char* device, std::string& error);
+// Text console rows covering the top `pixel_height` pixels of a screen that is
+// `screen_height` pixels and `console_rows` text rows high (fbcon font height is
+// screen_height / console_rows, rounded down).
+int console_rows_covering(int pixel_height, int screen_height, int console_rows);
+
+// Draw the logo at the top-left of a Linux framebuffer, like the kernel boot logo.
+// If tty is not null, move that console's cursor below the logo so text that
+// follows does not overwrite it. On failure, returns false and sets error.
+bool show_on_framebuffer(const char* device, const char* tty, std::string& error);
 
 }  // namespace dashtsumugi

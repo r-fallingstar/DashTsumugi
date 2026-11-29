@@ -34,10 +34,10 @@ std::uint32_t pack(const PixelFormat& f, Rgb c) {
            scale(c.b, f.blue_length) << f.blue_offset;
 }
 
-bool draw_centered(const Surface& s, const Image& image, Rgb background) {
+bool draw_image(const Surface& s, const Image& image, int left, int top, Rgb background) {
     const int bytes = s.format.bits_per_pixel / 8;
     if ((bytes != 2 && bytes != 3 && bytes != 4) || s.format.bits_per_pixel % 8) return false;
-    if (image.width > s.width || image.height > s.height) return false;
+    if (left < 0 || top < 0 || left + image.width > s.width || top + image.height > s.height) return false;
     if (s.line_length < static_cast<std::size_t>(s.width) * bytes) return false;
     if (s.pixels.size() < s.line_length * static_cast<std::size_t>(s.height)) return false;
 
@@ -50,8 +50,6 @@ bool draw_centered(const Surface& s, const Image& image, Rgb background) {
     std::vector<std::uint32_t> colors(image.palette_size);
     for (std::size_t i = 0; i < image.palette_size; ++i) colors[i] = pack(s.format, image.palette[i]);
 
-    const int left = (s.width - image.width) / 2;
-    const int top = (s.height - image.height) / 2;
     int x = 0, y = 0;
     for (std::size_t r = 0; r < image.run_count; ++r) {
         const Run run = image.runs[r];
@@ -68,12 +66,38 @@ bool draw_centered(const Surface& s, const Image& image, Rgb background) {
 }
 
 const Image& logo_for_width(int screen_width) {
-    // Keep a margin so the logo never touches the screen edges.
+    // Keep the large logo to wide screens so it stays a header, not the whole screen.
     if (screen_width >= splash_data::logo_960.width * 5 / 4) return splash_data::logo_960;
     return splash_data::logo_480;
 }
 
-bool show_on_framebuffer(const char* device, std::string& error) {
+int console_rows_covering(int pixel_height, int screen_height, int console_rows) {
+    if (pixel_height <= 0) return 0;
+    const int font_height = console_rows > 0 && screen_height >= console_rows ? screen_height / console_rows : 16;
+    return (pixel_height + font_height - 1) / font_height;
+}
+
+#ifdef __linux__
+namespace {
+// Print enough newlines on the console to place its cursor below the logo.
+bool skip_console_rows(const char* tty, int pixel_height, int screen_height, std::string& error) {
+    const int fd = ::open(tty, O_WRONLY | O_NOCTTY | O_CLOEXEC);
+    if (fd < 0) {
+        error = std::string(tty) + ": " + std::strerror(errno);
+        return false;
+    }
+    winsize size{};
+    const int rows = ::ioctl(fd, TIOCGWINSZ, &size) == 0 ? size.ws_row : 0;
+    const std::string newlines(console_rows_covering(pixel_height, screen_height, rows), '\n');
+    const bool ok = ::write(fd, newlines.data(), newlines.size()) == static_cast<ssize_t>(newlines.size());
+    if (!ok) error = std::string(tty) + ": write failed";
+    ::close(fd);
+    return ok;
+}
+}  // namespace
+#endif
+
+bool show_on_framebuffer(const char* device, const char* tty, std::string& error) {
 #ifdef __linux__
     const int fd = ::open(device, O_RDWR | O_CLOEXEC);
     if (fd < 0) {
@@ -97,7 +121,7 @@ bool show_on_framebuffer(const char* device, std::string& error) {
     std::vector<std::uint8_t> buffer(fix.line_length * static_cast<std::size_t>(var.yres));
     surface.pixels = buffer;
     if (fix.type != FB_TYPE_PACKED_PIXELS || fix.visual != FB_VISUAL_TRUECOLOR ||
-        !draw_centered(surface, image, Rgb{0, 0, 0})) {
+        !draw_image(surface, image, kLogoMargin, kLogoMargin, Rgb{0, 0, 0})) {
         error = "unsupported framebuffer format (" + std::to_string(var.bits_per_pixel) + " bpp)";
         ::close(fd);
         return false;
@@ -115,9 +139,11 @@ bool show_on_framebuffer(const char* device, std::string& error) {
         done += static_cast<std::size_t>(n);
     }
     ::close(fd);
-    return true;
+    return tty == nullptr || skip_console_rows(tty, kLogoMargin + image.height + kLogoMargin,
+                                               static_cast<int>(var.yres), error);
 #else
     (void)device;
+    (void)tty;
     error = "framebuffer splash is only supported on Linux";
     return false;
 #endif

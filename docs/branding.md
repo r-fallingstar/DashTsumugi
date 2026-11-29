@@ -14,7 +14,7 @@ The artwork is part of this repository and is licensed under GPL-3.0-only like t
 
 ## Boot splash
 
-On the bench image, `S99dashtsumugi` clears the HDMI console and runs `dashtsumugi --splash /dev/fb0`. This draws the dark logo, centred on black, directly to the Linux framebuffer: 16, 24 or 32 bpp true-colour. The 960 px version is used on screens at least 1200 px wide, otherwise the 480 px one. Add `dashtsumugi.nosplash` to `cmdline.txt` on the boot partition to keep the kernel log on screen. The Raspberry Pi logos at the top of the screen are the kernel's boot logo and are not replaced yet.
+On the bench image, `S99dashtsumugi` clears the HDMI console and runs `dashtsumugi --splash /dev/fb0 /dev/tty1`. Like the kernel boot logo, this draws the dark logo at the top-left of the Linux framebuffer (16, 24 or 32 bpp true colour) with a 16 px margin. It then moves the `tty1` cursor below the logo, so the console text that follows appears underneath it. The logo scrolls away once the console fills the screen. The 960 px version is used on screens at least 1200 px wide, otherwise the 480 px one. Add `dashtsumugi.nosplash` to `cmdline.txt` on the boot partition to keep the kernel log on screen. The Raspberry Pi logos at the top of the screen are the kernel's boot logo and are not replaced yet.
 
 The splash bitmaps in `src/splash_data.hpp` are generated. After changing the dark logo, regenerate them by rendering the SVG at 960×270 and 480×135 on a black background (any SVG renderer; Chromium was used), then:
 
