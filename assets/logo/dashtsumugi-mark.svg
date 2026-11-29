@@ -1,0 +1,20 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Dome: the dashboard hood. Interlaced strands: tsumugi, spinning thread. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 104" role="img" aria-label="DashTsumugi">
+  <defs>
+    <mask id="m-gap-a" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="104">
+      <rect width="120" height="104" fill="#fff"/>
+      <path d="M39.52 57.50 C43.94 64.90 46.80 75.10 50.26 82.50" fill="none" stroke="#000" stroke-width="14"/>
+    </mask>
+    <mask id="m-gap-b" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="104">
+      <rect width="120" height="104" fill="#fff"/>
+      <path d="M69.74 57.50 C73.20 64.90 76.06 75.10 80.48 82.50" fill="none" stroke="#000" stroke-width="14"/>
+    </mask>
+  </defs>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="7">
+    <path d="M14 74 V66 A46 46 0 0 1 106 66 V74" stroke="#E8EAED"/>
+    <path d="M60 20 V31" stroke="#E8EAED"/>
+    <path d="M26 92 C46 92 46 48 60 48 C74 48 74 92 94 92" stroke="#E8EAED" mask="url(#m-gap-a)"/>
+    <path d="M26 48 C46 48 46 92 60 92 C74 92 74 48 94 48" stroke="#2E8FCB" mask="url(#m-gap-b)"/>
+  </g>
+</svg>

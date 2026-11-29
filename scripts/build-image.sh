@@ -31,6 +31,7 @@ settings = {
     "BR2_TOOLCHAIN_BUILDROOT_GLIBC": "y",
     "BR2_PACKAGE_DASHTSUMUGI": "y",
     "BR2_TARGET_GENERIC_HOSTNAME": '"dashtsumugi"',
+    "BR2_TARGET_GENERIC_ISSUE": '"DashTsumugi pre-alpha bench image"',
     "BR2_SYSTEM_DHCP": '""',
     "BR2_TARGET_ENABLE_ROOT_LOGIN": "n",
     "BR2_CCACHE": "y" if ccache else "n",

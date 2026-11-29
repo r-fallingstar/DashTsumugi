@@ -1,10 +1,17 @@
-# DashTsumugi
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/dashtsumugi-logo-dark.svg">
+    <img alt="DashTsumugi — Open Automotive Platform" src="assets/logo/dashtsumugi-logo-light.svg" width="560">
+  </picture>
+</h1>
 
-**愛車はそのまま、ナビを新しく。**
+<p align="center"><b>愛車はそのまま、ナビを新しく。</b><br>Keep your car. Upgrade your drive.</p>
 
 純正マルチの交換が難しい車両でも、純正画面と機能を維持しながら、手頃な価格で現行車に近い快適なナビ・音楽・スマートフォン連携を目指す軽量・汎用Linuxプラットフォームです。
 
 **Pre-alpha：現在は設計・机上検証段階です。Android Auto、CarPlay、実車連携は未実装・未検証です。実車に取り付けないでください。**
+
+試作OSイメージは Raspberry Pi 3 Model B+ 実機での起動を確認済みです（[記録](docs/bench-results/2026-11-29-rpi3bplus.md)）。
 
 初期開発機は Raspberry Pi 3 Model B+（1GB）、初期対象車種はトヨタ クラウン AWS210 後期ハイブリッドです。車種別アダプターで拡張する方針です。
 

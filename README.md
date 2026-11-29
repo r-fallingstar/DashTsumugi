@@ -1,6 +1,11 @@
-# DashTsumugi
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/dashtsumugi-logo-dark.svg">
+    <img alt="DashTsumugi — Open Automotive Platform" src="assets/logo/dashtsumugi-logo-light.svg" width="560">
+  </picture>
+</h1>
 
-**Keep your car. Upgrade your drive.**
+<p align="center"><b>Keep your car. Upgrade your drive.</b><br>愛車はそのまま、ナビを新しく。</p>
 
 An affordable, modular, lightweight automotive infotainment retrofit platform for Linux, especially for vehicles with factory navigation that cannot readily be replaced. Our goal is a modern, responsive navigation and media experience while preserving OEM displays and functions.
 
@@ -8,7 +13,7 @@ An affordable, modular, lightweight automotive infotainment retrofit platform fo
 
 ## Status: pre-alpha
 
-This is an experimental development project. No smartphone projection or vehicle integration is implemented or validated yet. Do not install this prototype in a vehicle.
+This is an experimental development project. The Buildroot bench image boots on a Raspberry Pi 3 B+ and shows a console smoke check ([bench results](docs/bench-results/2026-11-29-rpi3bplus.md)). No smartphone projection or vehicle integration is implemented or validated yet. Do not install this prototype in a vehicle.
 
 ## Goals
 

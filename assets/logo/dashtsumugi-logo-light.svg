@@ -1,0 +1,24 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Dome: the dashboard hood. Interlaced strands: tsumugi, spinning thread. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 180" role="img" aria-label="DashTsumugi - Open automotive platform">
+  <g transform="translate(24 20) scale(1.35)">
+  <defs>
+    <mask id="light-gap-a" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="104">
+      <rect width="120" height="104" fill="#fff"/>
+      <path d="M39.52 57.50 C43.94 64.90 46.80 75.10 50.26 82.50" fill="none" stroke="#000" stroke-width="14"/>
+    </mask>
+    <mask id="light-gap-b" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="104">
+      <rect width="120" height="104" fill="#fff"/>
+      <path d="M69.74 57.50 C73.20 64.90 76.06 75.10 80.48 82.50" fill="none" stroke="#000" stroke-width="14"/>
+    </mask>
+  </defs>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="7">
+    <path d="M14 74 V66 A46 46 0 0 1 106 66 V74" stroke="#202124"/>
+    <path d="M60 20 V31" stroke="#202124"/>
+    <path d="M26 92 C46 92 46 48 60 48 C74 48 74 92 94 92" stroke="#202124" mask="url(#light-gap-a)"/>
+    <path d="M26 48 C46 48 46 92 60 92 C74 92 74 48 94 48" stroke="#2E8FCB" mask="url(#light-gap-b)"/>
+  </g>
+  </g>
+  <text x="212" y="100" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="64" font-weight="600" fill="#202124" letter-spacing="-0.5">DashTsumugi</text>
+  <text x="216" y="140" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" font-weight="500" fill="#5F6B7A" letter-spacing="5.5">OPEN AUTOMOTIVE PLATFORM</text>
+</svg>
