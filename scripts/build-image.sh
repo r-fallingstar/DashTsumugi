@@ -16,11 +16,15 @@ out="$repo/out/rpi3-arm64"
 mkdir -p "$out"
 args=(-C "$br" "O=$out" "BR2_EXTERNAL=$repo/os/buildroot")
 make "${args[@]}" raspberrypi3_64_defconfig
+# Optional compiler cache (DASHTSUMUGI_CCACHE=1). Location: BR2_CCACHE_DIR, else Buildroot's default.
+ccache=${DASHTSUMUGI_CCACHE:-0}
+[[ $ccache == 0 || $ccache == 1 ]] || { echo 'DASHTSUMUGI_CCACHE must be 0 or 1' >&2; exit 2; }
 # Modify Kconfig assignments without depending on a kernel-specific config utility.
-python3 - "$out/.config" <<'PY'
+python3 - "$out/.config" "$ccache" <<'PY'
 import sys
 from pathlib import Path
 p = Path(sys.argv[1])
+ccache = sys.argv[2] == "1"
 settings = {
     "BR2_INSTALL_LIBSTDCPP": "y",
     "BR2_INIT_BUSYBOX": "y",
@@ -29,7 +33,10 @@ settings = {
     "BR2_TARGET_GENERIC_HOSTNAME": '"dashtsumugi"',
     "BR2_SYSTEM_DHCP": '""',
     "BR2_TARGET_ENABLE_ROOT_LOGIN": "n",
+    "BR2_CCACHE": "y" if ccache else "n",
 }
+if ccache:
+    settings["BR2_CCACHE_INITIAL_SETUP"] = '"--max-size=3G"'
 lines = [line for line in p.read_text().splitlines()
          if not any(line.startswith(key + "=") or line == "# " + key + " is not set" for key in settings)]
 lines.extend("# " + key + " is not set" if value == "n" else key + "=" + value for key, value in settings.items())
@@ -50,6 +57,9 @@ git -C "$repo" archive HEAD CMakeLists.txt LICENSE src | tar -xf - -C "$stage"
 printf 'DASHTSUMUGI_OVERRIDE_SRCDIR = %s\n' "$stage" > "$out/local.mk"
 make "${args[@]}" dashtsumugi-dirclean
 make "${args[@]}"
+if [[ $ccache == 1 ]]; then
+  make "${args[@]}" --no-print-directory ccache-stats | tee "$out/ccache-stats.txt"
+fi
 # Keep the legal-info output: hash-check warnings go to stderr, not legal-info/README.
 make "${args[@]}" legal-info 2>&1 | tee "$out/legal-info.log"
 legal="$out/legal-info"
