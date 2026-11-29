@@ -35,6 +35,16 @@ Outputs: `out/rpi3-arm64/images/sdcard.img`, compressed image and SHA256SUMS und
 
 Set `BR2_DL_DIR` to a persistent directory to reuse downloaded source tarballs between builds (the CI caches it). Buildroot re-verifies every download against its hash files.
 
+## Faster rebuilds
+
+```sh
+export BR2_DL_DIR=$HOME/.buildroot-dl          # reuse downloaded sources
+export BR2_CCACHE_DIR=$HOME/.buildroot-ccache  # compiler cache location
+DASHTSUMUGI_CCACHE=1 bash scripts/build-image.sh /absolute/path/to/buildroot-2025.02.20 build
+```
+
+`DASHTSUMUGI_CCACHE=1` enables Buildroot's ccache (max 3 GB) for the toolchain, kernel and packages. The first build is slightly slower while the cache fills. Buildroot does not invalidate the cache when the compiler configuration changes; delete the cache directory after changing the Buildroot version or toolchain settings. The full-build CI enables it, saves a new cache per run, and reports build time and ccache statistics in the step summary. Bump `buildroot-ccache-v1` in the workflow to purge the CI cache.
+
 ## Distribution gate
 
 - Audit exact target packages and firmware redistribution terms; review all legal-info warnings and omissions.

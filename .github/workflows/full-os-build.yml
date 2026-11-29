@@ -20,6 +20,15 @@ jobs:
           key: buildroot-dl-${{ hashFiles('os/buildroot/version.txt') }}-${{ hashFiles('scripts/build-image.sh', 'os/buildroot/**') }}
           restore-keys: |
             buildroot-dl-${{ hashFiles('os/buildroot/version.txt') }}-
+      - name: Restore compiler cache
+        # Caches are immutable: save a new one per run and restore the latest for this Buildroot.
+        # Bump the version in the key to purge after toolchain configuration changes.
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/buildroot-ccache
+          key: buildroot-ccache-v1-${{ hashFiles('os/buildroot/version.txt') }}-${{ github.run_id }}
+          restore-keys: |
+            buildroot-ccache-v1-${{ hashFiles('os/buildroot/version.txt') }}-
       - name: Install host dependencies
         run: |
           sudo apt-get update
@@ -32,7 +41,12 @@ jobs:
       - name: Build image locally on runner
         env:
           BR2_DL_DIR: ${{ runner.temp }}/buildroot-dl
-        run: bash scripts/build-image.sh "$RUNNER_TEMP/buildroot" build
+          BR2_CCACHE_DIR: ${{ runner.temp }}/buildroot-ccache
+          DASHTSUMUGI_CCACHE: '1'
+        run: |
+          start=$(date +%s)
+          bash scripts/build-image.sh "$RUNNER_TEMP/buildroot" build
+          echo "BUILD_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
       - name: Verify image and installed binary
         run: |
           out=out/rpi3-arm64
@@ -63,6 +77,12 @@ jobs:
             echo '~~~'
             ls -lh "$out/images/sdcard.img" "$out/dist/"*.xz
             cat "$out/dist/SHA256SUMS"
+            echo '~~~'
+            echo "### Build time: $(( BUILD_SECONDS / 60 )) min $(( BUILD_SECONDS % 60 )) s"
+            echo '### Compiler cache'
+            echo '~~~'
+            cat out/rpi3-arm64/ccache-stats.txt
+            du -sh "$RUNNER_TEMP/buildroot-ccache" "$RUNNER_TEMP/buildroot-dl"
             echo '~~~'
             echo '### Build info'
             echo '~~~'
