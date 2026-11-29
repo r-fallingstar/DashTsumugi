@@ -6,7 +6,7 @@ All milestones are development goals, not compatibility promises or delivery dat
 
 - [x] M0a: repository, host smoke test and initial CI.
 - [ ] M0b: dependency and trademark review.
-- [ ] M1: Buildroot bench image, Pi 3 B+ performance baseline, compare OS architectures.
+- [ ] M1: Buildroot bench image, Pi 3 B+ performance baseline, compare OS architectures. Bench image builds in CI and boots on a Pi 3 B+ ([2026-11-29](bench-results/2026-11-29-rpi3bplus.md)); performance baseline pending.
 - [ ] M2: wired Android Auto, touch, audio and microphone; validate current phone interoperability.
 - [ ] M3: Apple CarPlay feasibility, including dongle/backend and licensing review.
 - [ ] M4: wireless connectivity, automatic reconnection, latency and boot optimization.
