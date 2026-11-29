@@ -17,6 +17,24 @@ bash scripts/build-image.sh /absolute/path/to/buildroot-2025.02.20 build
 
 Outputs: `out/rpi3-arm64/images/sdcard.img`, compressed image and SHA256SUMS under `dist/`, legal material under `legal-info/`. The root login is disabled by design; this first configuration is not an interactive development OS. A one-shot local console smoke check runs at boot; physical boot validation is still pending. Keep using Pi OS Lite for interactive development. Never publish the generated image until the release checklist passes.
 
+## Legal-info audit material
+
+`build` also produces, under `out/rpi3-arm64/legal-info/`:
+
+| File | Purpose |
+| --- | --- |
+| `manifest.csv`, `host-manifest.csv`, `licenses/`, `sources/` | Buildroot legal-info (package licenses and saved sources) |
+| `buildroot-<version>.tar.gz` | The exact Buildroot tree used. Buildroot's legal-info never saves itself, so it always prints `the Buildroot source code has not been saved`; this archive covers that gap |
+| `show-info.json` | Machine-readable package, version, license and dependency list (input for an SBOM) |
+| `build-info.txt` | DashTsumugi commit, Buildroot version/revision, archive hash, host and date |
+| `dashtsumugi.config` | Final Buildroot `.config` |
+| `warnings.txt` / `unexpected-warnings.txt` | All legal-info warnings / those other than the Buildroot-source one |
+| `SHA256SUMS.dashtsumugi` | Checksums of the files above |
+
+`os/buildroot/package/dashtsumugi/dashtsumugi.hash` records the SHA256 of `LICENSE`; update it whenever `LICENSE` changes, otherwise the license-file hash check fails. The full-build CI fails if `unexpected-warnings.txt` is non-empty.
+
+Set `BR2_DL_DIR` to a persistent directory to reuse downloaded source tarballs between builds (the CI caches it). Buildroot re-verifies every download against its hash files.
+
 ## Distribution gate
 
 - Audit exact target packages and firmware redistribution terms; review all legal-info warnings and omissions.

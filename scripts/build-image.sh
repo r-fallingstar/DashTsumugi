@@ -50,9 +50,40 @@ git -C "$repo" archive HEAD CMakeLists.txt LICENSE src | tar -xf - -C "$stage"
 printf 'DASHTSUMUGI_OVERRIDE_SRCDIR = %s\n' "$stage" > "$out/local.mk"
 make "${args[@]}" dashtsumugi-dirclean
 make "${args[@]}"
-make "${args[@]}" legal-info
+# Keep the legal-info output: hash-check warnings go to stderr, not legal-info/README.
+make "${args[@]}" legal-info 2>&1 | tee "$out/legal-info.log"
+legal="$out/legal-info"
 # Preserve our own corresponding source separately (local packages may be omitted).
 git -C "$repo" archive --format=tar.gz -o "$out/dashtsumugi-source.tar.gz" HEAD
+# Buildroot's legal-info never saves Buildroot itself and always warns about it.
+# Save the exact Buildroot tree used, excluding downloads and VCS metadata.
+br_archive="$legal/buildroot-$version.tar.gz"
+if br_rev=$(git -C "$br" rev-parse --verify HEAD 2>/dev/null) && [[ -z $(git -C "$br" status --porcelain --untracked-files=no) ]]; then
+  git -C "$br" archive --format=tar.gz --prefix="buildroot-$version/" -o "$br_archive" HEAD
+else
+  br_rev=unknown
+  tar -C "$(dirname -- "$br")" --exclude-vcs --exclude="$(basename -- "$br")/dl" --exclude="$(basename -- "$br")/output" \
+    --sort=name --owner=0 --group=0 --numeric-owner -czf "$br_archive" "$(basename -- "$br")"
+fi
+# Machine-readable package/dependency list for SBOM and license review.
+make "${args[@]}" --no-print-directory show-info > "$legal/show-info.json"
+python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$legal/show-info.json"
+# Collect legal-info warnings; only the mitigated Buildroot-source warning is expected.
+sed -n 's/^WARNING: //p' "$out/legal-info.log" "$legal/README" | sort -u > "$legal/warnings.txt"
+grep -vx 'the Buildroot source code has not been saved' "$legal/warnings.txt" > "$legal/unexpected-warnings.txt" || true
+# Record how the image was produced.
+{
+  echo "dashtsumugi_commit=$(git -C "$repo" rev-parse HEAD)"
+  echo "dashtsumugi_commit_date=$(git -C "$repo" show -s --format=%cI HEAD)"
+  echo "buildroot_version=$version"
+  echo "buildroot_revision=$br_rev"
+  echo "buildroot_archive_sha256=$(sha256sum "$br_archive" | cut -d' ' -f1)"
+  echo "defconfig=raspberrypi3_64_defconfig"
+  echo "build_host=$(uname -srm)"
+  echo "build_date_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+} > "$legal/build-info.txt"
+cp "$out/.config" "$legal/dashtsumugi.config"
+(cd "$legal" && sha256sum "$(basename -- "$br_archive")" build-info.txt show-info.json dashtsumugi.config > SHA256SUMS.dashtsumugi)
 # Keep the image local until firmware redistribution and corresponding-source review.
 mkdir -p "$out/dist"
 xz -T2 -c "$out/images/sdcard.img" > "$out/dist/DashTsumugi-rpi3-arm64-bench.img.xz"
