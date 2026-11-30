@@ -15,6 +15,9 @@ host=${1:?Usage: bash scripts/deploy-dev.sh BOARD_IP_OR_HOSTNAME}
 out="$repo/out/rpi3-arm64-dev"
 toolchain="$out/host/share/buildroot/toolchainfile.cmake"
 [[ -f $toolchain ]] || { echo "No dev toolchain; build the dev image first: DASHTSUMUGI_VARIANT=dev bash scripts/build-image.sh BUILDROOT build" >&2; exit 1; }
+for tool in cmake file; do
+  command -v "$tool" >/dev/null || { echo "$tool not found; install it, e.g. sudo apt-get install -y cmake file" >&2; exit 1; }
+done
 build="$repo/build-arm64"
 cmake -S "$repo" -B "$build" -DCMAKE_TOOLCHAIN_FILE="$toolchain" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF > /dev/null
 cmake --build "$build" -j "$(nproc)"

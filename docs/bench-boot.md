@@ -26,7 +26,7 @@ Buildroot needs Linux. On Windows 10/11, use WSL2 with Ubuntu 24.04 (`wsl --inst
 
 ```sh
 sudo apt-get update
-sudo apt-get install -y build-essential git rsync cpio unzip bc wget file python3 libncurses-dev libssl-dev xz-utils bzip2 patch perl
+sudo apt-get install -y build-essential git rsync cpio unzip bc wget file python3 libncurses-dev libssl-dev xz-utils bzip2 patch perl cmake
 git clone https://github.com/r-fallingstar/DashTsumugi.git ~/DashTsumugi
 git clone --depth 1 --branch "$(cat ~/DashTsumugi/os/buildroot/version.txt)" https://gitlab.com/buildroot.org/buildroot.git ~/buildroot
 cd ~/DashTsumugi

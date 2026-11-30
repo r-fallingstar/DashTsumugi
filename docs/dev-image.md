@@ -82,6 +82,8 @@ Setting `networkingMode=mirrored` under `[wsl2]` in `%USERPROFILE%\.wslconfig` (
 
 ## 5. Update the app without re-flashing
 
+Requires CMake on the build PC (`sudo apt-get install -y cmake`).
+
 After changing code under `src/`:
 
 ```sh
