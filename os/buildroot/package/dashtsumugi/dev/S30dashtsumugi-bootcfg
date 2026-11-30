@@ -12,7 +12,12 @@ KEYS=$BOOT/dashtsumugi-authorized_keys
 
 BOM=$(printf '\357\273\277')
 
-log() { echo "dashtsumugi-dev: $1" >/dev/console; }
+# /dev/console is the serial port on the Pi; also keep a log that announce-ip
+# shows on HDMI after the boot logo.
+log() {
+  echo "dashtsumugi-dev: $1" >/dev/console
+  mkdir -p "$RUN" && echo "$1" >>"$RUN/dev.log"
+}
 
 # Strip Windows line endings and a UTF-8 byte order mark.
 clean() { sed -e 's/\r$//' -e "1s/^$BOM//" "$1"; }
@@ -32,6 +37,7 @@ value() {
 
 start() {
   mkdir -p "$RUN" && chmod 700 "$RUN"
+  : >"$RUN/dev.log"
   if ! mount_boot; then
     log "cannot mount boot partition; no Wi-Fi or SSH keys"
     return 0
@@ -42,10 +48,12 @@ start() {
     chmod 600 /root/.ssh/authorized_keys
     log "SSH keys: $(wc -l < /root/.ssh/authorized_keys) loaded"
   else
-    log "no $KEYS; SSH login is not possible"
+    log "no ${KEYS##*/} on the boot drive; SSH login is not possible"
   fi
   rm -f "$RUN/wpa_supplicant.conf"
-  if [ -f "$CFG" ]; then
+  if [ ! -f "$CFG" ]; then
+    log "no ${CFG##*/} on the boot drive; Wi-Fi off (Ethernet only)"
+  else
     ssid=$(value WIFI_SSID)
     psk=$(value WIFI_PSK)
     country=$(value WIFI_COUNTRY)
@@ -57,8 +65,10 @@ start() {
         wpa_passphrase "$ssid" "$psk" | grep -v '^[[:space:]]*#psk='
       } > "$RUN/wpa_supplicant.conf" && chmod 600 "$RUN/wpa_supplicant.conf"
       log "Wi-Fi configured (country $country)"
-    elif [ -n "$ssid" ]; then
-      log "WIFI_PSK must be 8-63 characters; Wi-Fi disabled"
+    elif [ -z "$ssid" ]; then
+      log "WIFI_SSID missing in ${CFG##*/}; Wi-Fi off"
+    else
+      log "WIFI_PSK must be 8-63 characters (got ${#psk}); Wi-Fi off"
     fi
   fi
   umount "$BOOT" 2>/dev/null

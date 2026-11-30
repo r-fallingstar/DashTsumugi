@@ -66,7 +66,7 @@ jobs:
           (cd "$out/dist" && sha256sum -c SHA256SUMS)
           xz -t "$out/dist/DashTsumugi-rpi3-arm64-$DASHTSUMUGI_VARIANT.img.xz"
           if [ "$DASHTSUMUGI_VARIANT" = dev ]; then
-            for f in usr/sbin/dropbear usr/sbin/wpa_supplicant usr/sbin/wpa_passphrase \
+            for f in usr/sbin/dropbear usr/sbin/wpa_supplicant usr/sbin/wpa_passphrase usr/sbin/wpa_cli \
                      etc/init.d/S30dashtsumugi-bootcfg etc/init.d/S41dashtsumugi-net \
                      usr/libexec/dashtsumugi/announce-ip; do
               test -x "$out/target/$f"

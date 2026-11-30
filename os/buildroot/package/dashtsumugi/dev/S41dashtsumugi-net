@@ -1,10 +1,15 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
 # Development image only: DHCP on Ethernet, WPA2 Wi-Fi from S30dashtsumugi-bootcfg.
+# Runs in the background so DHCP and Wi-Fi association never hold up boot.
 RUN=/run/dashtsumugi
 
-start() {
-  ip link set lo up 2>/dev/null
+log() {
+  echo "dashtsumugi-dev: $1" >/dev/console
+  echo "$1" >>"$RUN/dev.log"
+}
+
+bring_up() {
   if ip link show eth0 >/dev/null 2>&1; then
     udhcpc -b -S -i eth0 -p /var/run/udhcpc.eth0.pid >/dev/null 2>&1
   fi
@@ -13,11 +18,33 @@ start() {
   n=0
   while ! ip link show wlan0 >/dev/null 2>&1 && [ $n -lt 10 ]; do sleep 1; n=$((n + 1)); done
   if ! ip link show wlan0 >/dev/null 2>&1; then
-    echo "dashtsumugi-dev: no wlan0 (Wi-Fi driver or firmware missing)" >/dev/console
+    log "no wlan0 (Wi-Fi driver or firmware missing)"
     return 0
   fi
-  wpa_supplicant -B -i wlan0 -c "$RUN/wpa_supplicant.conf" -P /var/run/wpa_supplicant.wlan0.pid >/dev/null 2>&1
+  if ! wpa_supplicant -B -i wlan0 -c "$RUN/wpa_supplicant.conf" -P /var/run/wpa_supplicant.wlan0.pid >/dev/null 2>&1; then
+    log "wpa_supplicant failed to start"
+    return 0
+  fi
   udhcpc -b -S -i wlan0 -p /var/run/udhcpc.wlan0.pid >/dev/null 2>&1
+  # Report the association result once, for the HDMI log.
+  n=0
+  state=""
+  while [ $n -lt 30 ]; do
+    state=$(wpa_cli -i wlan0 status 2>/dev/null | sed -n 's/^wpa_state=//p')
+    if [ "$state" = COMPLETED ]; then
+      log "Wi-Fi connected"
+      return 0
+    fi
+    sleep 1
+    n=$((n + 1))
+  done
+  log "Wi-Fi not connected after 30 s (state ${state:-unknown}); check SSID, password, WPA2"
+}
+
+start() {
+  mkdir -p "$RUN"
+  ip link set lo up 2>/dev/null
+  bring_up </dev/null >/dev/null 2>&1 &
 }
 
 stop() {
