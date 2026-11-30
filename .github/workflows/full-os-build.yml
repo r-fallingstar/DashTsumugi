@@ -1,15 +1,24 @@
 name: Full bench OS build
 on:
   workflow_dispatch:
+    inputs:
+      variant:
+        description: 'Image variant (dev adds Wi-Fi/SSH access; never distribute)'
+        type: choice
+        options: [bench, dev]
+        default: bench
 permissions:
   contents: read
 concurrency:
-  group: bench-os-${{ github.ref }}
+  group: bench-os-${{ github.ref }}-${{ inputs.variant || 'bench' }}
   cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
+    env:
+      DASHTSUMUGI_VARIANT: ${{ inputs.variant || 'bench' }}
+      OUT: ${{ inputs.variant == 'dev' && 'out/rpi3-arm64-dev' || 'out/rpi3-arm64' }}
     steps:
       - uses: actions/checkout@v5
       - name: Restore Buildroot download cache
@@ -49,13 +58,26 @@ jobs:
           echo "BUILD_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
       - name: Verify image and installed binary
         run: |
-          out=out/rpi3-arm64
+          out=$OUT
           test -s "$out/images/sdcard.img"
           test -x "$out/target/usr/bin/dashtsumugi"
           readelf -h "$out/target/usr/bin/dashtsumugi" | grep -E 'Machine:.*AArch64'
           test -x "$out/target/etc/init.d/S99dashtsumugi"
           (cd "$out/dist" && sha256sum -c SHA256SUMS)
-          xz -t "$out/dist/DashTsumugi-rpi3-arm64-bench.img.xz"
+          xz -t "$out/dist/DashTsumugi-rpi3-arm64-$DASHTSUMUGI_VARIANT.img.xz"
+          if [ "$DASHTSUMUGI_VARIANT" = dev ]; then
+            for f in usr/sbin/dropbear usr/sbin/wpa_supplicant usr/sbin/wpa_passphrase \
+                     etc/init.d/S30dashtsumugi-bootcfg etc/init.d/S41dashtsumugi-net \
+                     usr/libexec/dashtsumugi/announce-ip; do
+              test -x "$out/target/$f"
+            done
+            grep -qx 'DROPBEAR_ARGS="-s"' "$out/target/etc/default/dropbear"
+            ls "$out"/target/lib/firmware/brcm/brcmfmac43455-sdio.* > /dev/null
+            test -s "$out/images/rpi-firmware/dashtsumugi-dev.txt.example"
+          else
+            test ! -e "$out/target/usr/sbin/dropbear"
+            test ! -e "$out/target/etc/init.d/S41dashtsumugi-net"
+          fi
           test -s "$out/legal-info/manifest.csv"
           test -s "$out/dashtsumugi-source.tar.gz"
           legal="$out/legal-info"
@@ -69,9 +91,9 @@ jobs:
           fi
       - name: Summarize without publishing binaries
         run: |
-          out=out/rpi3-arm64
+          out=$OUT
           {
-            echo '## Bench image build'
+            echo "## $DASHTSUMUGI_VARIANT image build"
             echo 'Build only; physical boot and redistribution audit remain pending.'
             echo 'No image, firmware, source archive or license bundle is uploaded.'
             echo '~~~'
@@ -81,7 +103,7 @@ jobs:
             echo "### Build time: $(( BUILD_SECONDS / 60 )) min $(( BUILD_SECONDS % 60 )) s"
             echo '### Compiler cache'
             echo '~~~'
-            cat out/rpi3-arm64/ccache-stats.txt
+            cat "$out/ccache-stats.txt"
             du -sh "$RUNNER_TEMP/buildroot-ccache" "$RUNNER_TEMP/buildroot-dl"
             echo '~~~'
             echo '### Build info'

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
+# Fast development loop for the dev image: cross-compile the DashTsumugi app with
+# the Buildroot toolchain and replace it on a running board over SSH. No SD card
+# re-flash. Changes are lost if the board is re-flashed. Not an OTA mechanism for
+# users; full-image A/B updates are planned (docs/adr/0003-ota-updates.md).
+#
+# Usage: bash scripts/deploy-dev.sh BOARD_IP_OR_HOSTNAME
+# Requires a completed dev image build (DASHTSUMUGI_VARIANT=dev scripts/build-image.sh).
+set -euo pipefail
+repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+host=${1:?Usage: bash scripts/deploy-dev.sh BOARD_IP_OR_HOSTNAME}
+out="$repo/out/rpi3-arm64-dev"
+toolchain="$out/host/share/buildroot/toolchainfile.cmake"
+[[ -f $toolchain ]] || { echo "No dev toolchain; build the dev image first: DASHTSUMUGI_VARIANT=dev bash scripts/build-image.sh BUILDROOT build" >&2; exit 1; }
+build="$repo/build-arm64"
+cmake -S "$repo" -B "$build" -DCMAKE_TOOLCHAIN_FILE="$toolchain" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF > /dev/null
+cmake --build "$build" -j "$(nproc)"
+binary="$build/dashtsumugi"
+file "$binary" | grep -q 'ARM aarch64' || { echo "Not an AArch64 binary: $binary" >&2; exit 1; }
+ssh_opts=(-o ConnectTimeout=10 -o BatchMode=yes)
+# Stream instead of scp: Dropbear has no SFTP server.
+ssh "${ssh_opts[@]}" "root@$host" 'cat > /usr/bin/dashtsumugi.new' < "$binary"
+ssh "${ssh_opts[@]}" "root@$host" 'set -e
+  chmod 0755 /usr/bin/dashtsumugi.new
+  mv /usr/bin/dashtsumugi.new /usr/bin/dashtsumugi
+  sync
+  /usr/bin/dashtsumugi
+  [ -c /dev/fb0 ] && [ -c /dev/tty1 ] && { printf "\033[2J\033[H" > /dev/tty1; /usr/bin/dashtsumugi --splash /dev/fb0 /dev/tty1; } || true'
+echo "Deployed $(git -C "$repo" describe --always --dirty) to $host"

@@ -1,0 +1,34 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# Development image only: DHCP on Ethernet, WPA2 Wi-Fi from S30dashtsumugi-bootcfg.
+RUN=/run/dashtsumugi
+
+start() {
+  ip link set lo up 2>/dev/null
+  if ip link show eth0 >/dev/null 2>&1; then
+    udhcpc -b -S -i eth0 -p /var/run/udhcpc.eth0.pid >/dev/null 2>&1
+  fi
+  [ -f "$RUN/wpa_supplicant.conf" ] || return 0
+  modprobe -q brcmfmac 2>/dev/null
+  n=0
+  while ! ip link show wlan0 >/dev/null 2>&1 && [ $n -lt 10 ]; do sleep 1; n=$((n + 1)); done
+  if ! ip link show wlan0 >/dev/null 2>&1; then
+    echo "dashtsumugi-dev: no wlan0 (Wi-Fi driver or firmware missing)" >/dev/console
+    return 0
+  fi
+  wpa_supplicant -B -i wlan0 -c "$RUN/wpa_supplicant.conf" -P /var/run/wpa_supplicant.wlan0.pid >/dev/null 2>&1
+  udhcpc -b -S -i wlan0 -p /var/run/udhcpc.wlan0.pid >/dev/null 2>&1
+}
+
+stop() {
+  for pid in /var/run/udhcpc.wlan0.pid /var/run/udhcpc.eth0.pid /var/run/wpa_supplicant.wlan0.pid; do
+    [ -f "$pid" ] && kill "$(cat "$pid")" 2>/dev/null
+  done
+}
+
+case "$1" in
+  start) start ;;
+  stop) stop ;;
+  restart) stop; start ;;
+  *) exit 1 ;;
+esac

@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Development image: public-key login only (-s disables password logins).
+DROPBEAR_ARGS="-s"

@@ -1,0 +1,79 @@
+# Development image / 開発用イメージ（キーボード不要）
+
+The `dev` variant of the bench image is for headless development: no keyboard or serial cable needed. It adds:
+
+- DHCP on Ethernet, and WPA2 Wi-Fi configured from a text file on the SD card's boot drive
+- a Dropbear SSH server for `root`, **public-key login only**; password logins are disabled and root has no password
+- the board's SSH address shown on the HDMI screen once it has one
+- `scripts/deploy-dev.sh` to replace the app over SSH without re-flashing ([ADR 0003](adr/0003-ota-updates.md), phase 0)
+
+It also contains the proprietary Broadcom/Cypress Wi-Fi firmware. **Never publish or share a dev image.** The Wi-Fi password is stored in plain text on the SD card: use a test or guest network, and keep the board on a network you trust.
+
+## 1. Create an SSH key (WSL Ubuntu, once)
+
+```sh
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519
+cp ~/.ssh/id_ed25519.pub /mnt/c/Users/Public/DashTsumugi/dashtsumugi-authorized_keys
+```
+
+Press Enter at the passphrase prompt for no passphrase, or set one. The `.pub` file is the public half and is safe to copy; never copy `id_ed25519` itself.
+
+## 2. Build the dev image
+
+```sh
+cd ~/DashTsumugi && git pull
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin BR2_DL_DIR=$HOME/.buildroot-dl BR2_CCACHE_DIR=$HOME/.buildroot-ccache
+DASHTSUMUGI_VARIANT=dev DASHTSUMUGI_CCACHE=1 bash scripts/build-image.sh ~/buildroot build
+cp out/rpi3-arm64-dev/dist/* /mnt/c/Users/Public/DashTsumugi/
+```
+
+The output is `out/rpi3-arm64-dev/dist/DashTsumugi-rpi3-arm64-dev.img.xz`. The bench image in `out/rpi3-arm64` is unchanged.
+
+## 3. Flash and add settings to the boot drive
+
+1. Write the `.img.xz` with Raspberry Pi Imager as for the bench image (*Use custom*, no OS customisation).
+2. Remove and re-insert the SD card. Windows shows a small drive containing `config.txt`, the boot drive. Do not format the other partition when Windows asks.
+3. On the boot drive:
+   - Copy `dashtsumugi-dev.txt.example` to `dashtsumugi-dev.txt` and edit it, for example in Notepad:
+     ```text
+     WIFI_SSID=YourNetworkName
+     WIFI_PSK=YourWiFiPassword
+     WIFI_COUNTRY=JP
+     ```
+     The Pi 3 B+ supports 2.4 GHz and 5 GHz WPA2-Personal networks. WPA3-only and enterprise networks are not supported. Omit the file to use Ethernet only.
+   - Copy `dashtsumugi-authorized_keys` (your public key from step 1) to the boot drive.
+4. Eject the drive safely.
+
+Windows line endings and a UTF-8 byte order mark are handled. The file is read as `KEY=VALUE` lines and is never executed. Spaces around `=` and at the start of the value are ignored.
+
+## 4. Boot and connect
+
+Power on with HDMI connected. After the logo and the smoke check, the screen shows a line such as:
+
+```text
+Dev access: ssh root@192.168.1.23  (wlan0)
+```
+
+Then, from WSL Ubuntu on a PC on the same network:
+
+```sh
+ssh root@192.168.1.23
+```
+
+The first connection asks you to confirm the host key; answer `yes`. The key is regenerated if the board is re-flashed, and SSH will then warn that the host key changed. In that case, remove the old entry:
+
+```sh
+ssh-keygen -R 192.168.1.23
+```
+
+If the screen shows `no network address after 90 s` or `no wlan0`, check the SSID and password, or try Ethernet. Messages starting with `dashtsumugi-dev:` during boot report problems with the boot-drive files.
+
+## 5. Update the app without re-flashing
+
+After changing code under `src/`:
+
+```sh
+bash scripts/deploy-dev.sh 192.168.1.23
+```
+
+This cross-compiles with the dev image's toolchain, replaces `/usr/bin/dashtsumugi`, runs the smoke check and redraws the logo. Only the app is updated; changes to the OS configuration still need a rebuild and re-flash until A/B updates exist.

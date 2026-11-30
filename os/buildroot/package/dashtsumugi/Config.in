@@ -3,3 +3,19 @@ config BR2_PACKAGE_DASHTSUMUGI
 	depends on BR2_INSTALL_LIBSTDCPP
 	help
 	  DashTsumugi pre-alpha bench smoke application.
+
+config BR2_PACKAGE_DASHTSUMUGI_DEV
+	bool "headless development access (Wi-Fi, Ethernet, SSH)"
+	depends on BR2_PACKAGE_DASHTSUMUGI
+	depends on BR2_USE_MMU # dropbear, wpa_supplicant
+	select BR2_PACKAGE_DROPBEAR
+	select BR2_PACKAGE_WPA_SUPPLICANT
+	select BR2_PACKAGE_WPA_SUPPLICANT_PASSPHRASE
+	select BR2_PACKAGE_BRCMFMAC_SDIO_FIRMWARE_RPI
+	select BR2_PACKAGE_BRCMFMAC_SDIO_FIRMWARE_RPI_WIFI
+	select BR2_PACKAGE_WIRELESS_REGDB # country-specific Wi-Fi channels
+	help
+	  Development images only. Reads Wi-Fi settings and SSH public
+	  keys from the boot partition, brings up DHCP on Ethernet and
+	  Wi-Fi, and starts a key-only SSH server for root. Never
+	  distribute images built with this option.

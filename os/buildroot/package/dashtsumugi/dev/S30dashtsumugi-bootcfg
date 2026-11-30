@@ -1,0 +1,72 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# Development image only: read headless access settings from the FAT boot
+# partition, which can be edited on Windows/macOS before first boot.
+#   dashtsumugi-dev.txt        WIFI_SSID=, WIFI_PSK=, WIFI_COUNTRY= (KEY=VALUE lines)
+#   dashtsumugi-authorized_keys  OpenSSH public keys for root
+# The file is parsed, never executed.
+BOOT=/boot
+RUN=/run/dashtsumugi
+CFG=$BOOT/dashtsumugi-dev.txt
+KEYS=$BOOT/dashtsumugi-authorized_keys
+
+BOM=$(printf '\357\273\277')
+
+log() { echo "dashtsumugi-dev: $1" >/dev/console; }
+
+# Strip Windows line endings and a UTF-8 byte order mark.
+clean() { sed -e 's/\r$//' -e "1s/^$BOM//" "$1"; }
+
+mount_boot() {
+  mkdir -p "$BOOT"
+  grep -q " $BOOT " /proc/mounts && return 0
+  mount -t vfat -o ro,fmask=0177,dmask=0077 /dev/mmcblk0p1 "$BOOT" 2>/dev/null && return 0
+  modprobe -q vfat 2>/dev/null; modprobe -q nls_cp437 2>/dev/null; modprobe -q nls_iso8859_1 2>/dev/null
+  mount -t vfat -o ro,fmask=0177,dmask=0077 /dev/mmcblk0p1 "$BOOT"
+}
+
+# Value of KEY from the config, without CR (Windows editors) or a UTF-8 BOM.
+value() {
+  clean "$CFG" | sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" | tail -n 1
+}
+
+start() {
+  mkdir -p "$RUN" && chmod 700 "$RUN"
+  if ! mount_boot; then
+    log "cannot mount boot partition; no Wi-Fi or SSH keys"
+    return 0
+  fi
+  if [ -f "$KEYS" ]; then
+    mkdir -p /root/.ssh && chmod 700 /root/.ssh
+    clean "$KEYS" | grep -E '^(ssh-|ecdsa-|sk-)' > /root/.ssh/authorized_keys
+    chmod 600 /root/.ssh/authorized_keys
+    log "SSH keys: $(wc -l < /root/.ssh/authorized_keys) loaded"
+  else
+    log "no $KEYS; SSH login is not possible"
+  fi
+  rm -f "$RUN/wpa_supplicant.conf"
+  if [ -f "$CFG" ]; then
+    ssid=$(value WIFI_SSID)
+    psk=$(value WIFI_PSK)
+    country=$(value WIFI_COUNTRY)
+    case "$country" in [A-Z][A-Z]) ;; *) country=JP ;; esac
+    if [ -n "$ssid" ] && [ ${#psk} -ge 8 ] && [ ${#psk} -le 63 ]; then
+      {
+        echo "ctrl_interface=/var/run/wpa_supplicant"
+        echo "country=$country"
+        wpa_passphrase "$ssid" "$psk" | grep -v '^[[:space:]]*#psk='
+      } > "$RUN/wpa_supplicant.conf" && chmod 600 "$RUN/wpa_supplicant.conf"
+      log "Wi-Fi configured (country $country)"
+    elif [ -n "$ssid" ]; then
+      log "WIFI_PSK must be 8-63 characters; Wi-Fi disabled"
+    fi
+  fi
+  umount "$BOOT" 2>/dev/null
+  return 0
+}
+
+case "$1" in
+  start) start ;;
+  stop) ;;
+  *) exit 1 ;;
+esac

@@ -12,7 +12,14 @@ mode=${2:-build}
 # Verify checkout version from Buildroot Makefile; callers must verify source authenticity.
 actual=$(sed -n 's/^export BR2_VERSION := //p; s/^BR2_VERSION := //p' "$br/Makefile" | head -n1)
 [[ "$actual" == "$version" ]] || { echo "Expected Buildroot $version, found $actual" >&2; exit 1; }
-out="$repo/out/rpi3-arm64"
+# Image variant: bench (default, no network or login) or dev (headless Wi-Fi/SSH access).
+variant=${DASHTSUMUGI_VARIANT:-bench}
+case $variant in
+  bench) out="$repo/out/rpi3-arm64" ;;
+  dev) out="$repo/out/rpi3-arm64-dev" ;;
+  *) echo 'DASHTSUMUGI_VARIANT must be bench or dev' >&2; exit 2 ;;
+esac
+image="DashTsumugi-rpi3-arm64-$variant.img.xz"
 mkdir -p "$out"
 args=(-C "$br" "O=$out" "BR2_EXTERNAL=$repo/os/buildroot")
 make "${args[@]}" raspberrypi3_64_defconfig
@@ -20,18 +27,21 @@ make "${args[@]}" raspberrypi3_64_defconfig
 ccache=${DASHTSUMUGI_CCACHE:-0}
 [[ $ccache == 0 || $ccache == 1 ]] || { echo 'DASHTSUMUGI_CCACHE must be 0 or 1' >&2; exit 2; }
 # Modify Kconfig assignments without depending on a kernel-specific config utility.
-python3 - "$out/.config" "$ccache" <<'PY'
+python3 - "$out/.config" "$ccache" "$variant" <<'PY'
 import sys
 from pathlib import Path
 p = Path(sys.argv[1])
 ccache = sys.argv[2] == "1"
+dev = sys.argv[3] == "dev"
 settings = {
     "BR2_INSTALL_LIBSTDCPP": "y",
     "BR2_INIT_BUSYBOX": "y",
     "BR2_TOOLCHAIN_BUILDROOT_GLIBC": "y",
     "BR2_PACKAGE_DASHTSUMUGI": "y",
     "BR2_TARGET_GENERIC_HOSTNAME": '"dashtsumugi"',
-    "BR2_TARGET_GENERIC_ISSUE": '"DashTsumugi pre-alpha bench image"',
+    "BR2_TARGET_GENERIC_ISSUE": '"DashTsumugi pre-alpha DEVELOPMENT image (SSH enabled)"' if dev
+                                else '"DashTsumugi pre-alpha bench image"',
+    "BR2_PACKAGE_DASHTSUMUGI_DEV": "y" if dev else "n",
     "BR2_SYSTEM_DHCP": '""',
     "BR2_TARGET_ENABLE_ROOT_LOGIN": "n",
     "BR2_CCACHE": "y" if ccache else "n",
@@ -47,6 +57,13 @@ make "${args[@]}" olddefconfig
 for setting in BR2_PACKAGE_DASHTSUMUGI BR2_INIT_BUSYBOX BR2_aarch64; do
   grep -qx "$setting=y" "$out/.config"
 done
+if [[ $variant == dev ]]; then
+  for setting in BR2_PACKAGE_DASHTSUMUGI_DEV BR2_PACKAGE_DROPBEAR BR2_PACKAGE_WPA_SUPPLICANT BR2_PACKAGE_BRCMFMAC_SDIO_FIRMWARE_RPI_WIFI; do
+    grep -qx "$setting=y" "$out/.config" || { echo "$setting not enabled" >&2; exit 1; }
+  done
+else
+  ! grep -qx 'BR2_PACKAGE_DASHTSUMUGI_DEV=y' "$out/.config"
+fi
 [[ $mode == build ]] || exit 0
 [[ -z $(git -C "$repo" status --porcelain) ]] || { echo "Commit tracked changes before building the image" >&2; exit 1; }
 # Stage only the application inputs, outside the source-copy recursion.
@@ -86,6 +103,7 @@ grep -vx 'the Buildroot source code has not been saved' "$legal/warnings.txt" > 
 {
   echo "dashtsumugi_commit=$(git -C "$repo" rev-parse HEAD)"
   echo "dashtsumugi_commit_date=$(git -C "$repo" show -s --format=%cI HEAD)"
+  echo "variant=$variant"
   echo "buildroot_version=$version"
   echo "buildroot_revision=$br_rev"
   echo "buildroot_archive_sha256=$(sha256sum "$br_archive" | cut -d' ' -f1)"
@@ -97,6 +115,7 @@ cp "$out/.config" "$legal/dashtsumugi.config"
 (cd "$legal" && sha256sum "$(basename -- "$br_archive")" build-info.txt show-info.json dashtsumugi.config > SHA256SUMS.dashtsumugi)
 # Keep the image local until firmware redistribution and corresponding-source review.
 mkdir -p "$out/dist"
-xz -T2 -c "$out/images/sdcard.img" > "$out/dist/DashTsumugi-rpi3-arm64-bench.img.xz"
-(cd "$out/dist" && sha256sum DashTsumugi-rpi3-arm64-bench.img.xz > SHA256SUMS)
-echo "Local bench image: $out/dist; legal material: $out/legal-info"
+rm -f "$out"/dist/*.img.xz
+xz -T2 -c "$out/images/sdcard.img" > "$out/dist/$image"
+(cd "$out/dist" && sha256sum "$image" > SHA256SUMS)
+echo "Local $variant image: $out/dist/$image; legal material: $out/legal-info"

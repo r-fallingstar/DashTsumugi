@@ -1,0 +1,23 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# Development image only: show how to reach the board over SSH once it has an
+# IPv4 address, on HDMI (tty1) and the serial console. Runs in the background.
+say() {
+  echo "$1" >/dev/console
+  [ -c /dev/tty1 ] && echo "$1" >/dev/tty1
+  return 0
+}
+[ -s /root/.ssh/authorized_keys ] || say "Dev access: no SSH key (add dashtsumugi-authorized_keys to the boot drive)"
+seen=""
+n=0
+while [ $n -lt 45 ]; do
+  for entry in $(ip -4 -o addr show scope global 2>/dev/null | awk '{ split($4, a, "/"); print $2 "=" a[1] }'); do
+    case " $seen " in *" $entry "*) continue ;; esac
+    seen="$seen $entry"
+    say "Dev access: ssh root@${entry#*=}  (${entry%%=*})"
+  done
+  case "$seen" in *wlan0=*) break ;; esac
+  sleep 2
+  n=$((n + 1))
+done
+[ -n "$seen" ] || say "Dev access: no network address after 90 s (check Wi-Fi settings or Ethernet)"
