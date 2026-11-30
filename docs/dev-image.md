@@ -40,7 +40,7 @@ The output is `out/rpi3-arm64-dev/dist/DashTsumugi-rpi3-arm64-dev.img.xz`. The b
      WIFI_PSK=YourWiFiPassword
      WIFI_COUNTRY=JP
      ```
-     The Pi 3 B+ supports 2.4 GHz and 5 GHz WPA2-Personal networks. WPA3-only and enterprise networks are not supported. Omit the file to use Ethernet only.
+     Use a WPA2-Personal network. The Pi 3 **B** has **2.4 GHz only**; the 3 B+ also has 5 GHz. WPA3-only and enterprise networks are not supported. Omit the file to use Ethernet only.
    - Copy `dashtsumugi-authorized_keys` (your public key from step 1) to the boot drive.
 4. Eject the drive safely.
 

@@ -22,6 +22,10 @@ esac
 image="DashTsumugi-rpi3-arm64-$variant.img.xz"
 mkdir -p "$out"
 args=(-C "$br" "O=$out" "BR2_EXTERNAL=$repo/os/buildroot")
+# Buildroot does not rebuild already-built packages when the configuration
+# changes, so remember the previous configuration and start clean if it differs.
+prev_config="$out/.config.previous"
+[[ -f "$out/.config" ]] && cp "$out/.config" "$prev_config" || rm -f "$prev_config"
 make "${args[@]}" raspberrypi3_64_defconfig
 # Optional compiler cache (DASHTSUMUGI_CCACHE=1). Location: BR2_CCACHE_DIR, else Buildroot's default.
 ccache=${DASHTSUMUGI_CCACHE:-0}
@@ -64,6 +68,15 @@ if [[ $variant == dev ]]; then
 else
   ! grep -qx 'BR2_PACKAGE_DASHTSUMUGI_DEV=y' "$out/.config"
 fi
+if [[ -f "$prev_config" ]] && ! cmp -s "$prev_config" "$out/.config"; then
+  echo "Buildroot configuration changed since the last build of $out:"
+  diff "$prev_config" "$out/.config" | grep '^[<>]' || true
+  if [[ $mode == build ]]; then
+    echo "Cleaning build products so every package is rebuilt (downloads and ccache are kept)."
+    make "${args[@]}" clean
+  fi
+fi
+rm -f "$prev_config"
 [[ $mode == build ]] || exit 0
 [[ -z $(git -C "$repo" status --porcelain) ]] || { echo "Commit tracked changes before building the image" >&2; exit 1; }
 # Stage only the application inputs, outside the source-copy recursion.
