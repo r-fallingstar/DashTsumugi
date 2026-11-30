@@ -24,13 +24,15 @@ ssh_cmd=${DASHTSUMUGI_SSH:-ssh}
 if [[ $rootfs == 1 ]]; then
   [[ -d $out/target && -f $out/images/Image ]] || { echo "No dev image build in $out" >&2; exit 1; }
   # Boot files the board must already have, as the new build produced them.
-  boot_sums=$(cd "$out/images" && sha256sum Image ./*.dtb | sed 's#  \./#  #'; cd "$out/images/rpi-firmware" && sha256sum config.txt cmdline.txt)
+  # The kernel image embeds its build time, so compare its release instead.
+  boot_sums=$(cd "$out/images" && sha256sum ./*.dtb | sed 's#  \./#  #'; cd "$out/images/rpi-firmware" && sha256sum config.txt cmdline.txt)
+  krel=$(ls "$out/target/lib/modules")
   echo "Copying $(du -sh "$out/target" | cut -f1) root file system to $host (dev image $(sed -n 's/^dashtsumugi_commit=//p' "$out/legal-info/build-info.txt" | cut -c1-7))..."
   # Board-local state stays: SSH host keys, root's home, and runtime directories.
   tar -C "$out/target" --exclude=./etc/dropbear --exclude=./root --exclude=./dev --exclude=./proc \
       --exclude=./sys --exclude=./run --exclude=./tmp --exclude=./var -czf - . |
     "$ssh_cmd" -o ConnectTimeout=10 "root@$host" \
-      "NEED_KB=$(du -sk "$out/target" | cut -f1) BOOT_SUMS=\$(echo $(printf '%s\n' "$boot_sums" | base64 -w0) | base64 -d) sh -c \"\$(echo $(base64 -w0 < "$repo/scripts/rootfs-sync-remote.sh") | base64 -d)\""
+      "KREL=$krel NEED_KB=$(du -sk "$out/target" | cut -f1) BOOT_SUMS=\$(echo $(printf '%s\n' "$boot_sums" | base64 -w0) | base64 -d) sh -c \"\$(echo $(base64 -w0 < "$repo/scripts/rootfs-sync-remote.sh") | base64 -d)\""
   echo "Reboot the board to finish:  ssh root@$host reboot"
   exit 0
 fi
