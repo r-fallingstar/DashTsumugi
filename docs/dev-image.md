@@ -66,7 +66,7 @@ The first connection asks you to confirm the host key; answer `yes`. The key is 
 ssh-keygen -R 192.168.1.23
 ```
 
-Lines starting with `Dev:` below the logo report what was read from the boot drive and the Wi-Fi result, for example `SSH keys: 1 loaded`, `Wi-Fi connected`, or `Wi-Fi not connected after 30 s`. If the screen shows `no network address after 90 s`, it also prints the Wi-Fi state and any driver errors. Check the SSID and password and that the network allows WPA2, or try Ethernet. Network setup runs in the background and does not delay boot.
+Lines starting with `Dev:` below the logo report what was read from the boot drive and the Wi-Fi result, for example `SSH keys: 1 loaded`, `Wi-Fi connected`, or `Wi-Fi not connected after 30 s`. The image disables the Wi-Fi chip's in-firmware WPA handshake (`/etc/modprobe.d/brcmfmac.conf`); on a Pi 3 B it otherwise associated and then timed out during authentication. If the screen shows `no network address after 90 s`, it also prints the Wi-Fi state and any driver errors. Check the SSID and password and that the network allows WPA2, or try Ethernet. Network setup runs in the background and does not delay boot.
 
 ### If WSL cannot reach the board
 

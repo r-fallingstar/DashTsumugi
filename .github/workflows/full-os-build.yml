@@ -72,6 +72,7 @@ jobs:
               test -x "$out/target/$f"
             done
             grep -qx 'DROPBEAR_ARGS="-s"' "$out/target/etc/default/dropbear"
+            grep -qx 'options brcmfmac feature_disable=0x82000' "$out/target/etc/modprobe.d/brcmfmac.conf"
             ls "$out"/target/lib/firmware/brcm/brcmfmac43455-sdio.* > /dev/null
             test -s "$out/images/rpi-firmware/dashtsumugi-dev.txt.example"
           else
