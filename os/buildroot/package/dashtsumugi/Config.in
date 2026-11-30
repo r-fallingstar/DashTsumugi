@@ -15,6 +15,7 @@ config BR2_PACKAGE_DASHTSUMUGI_DEV
 	select BR2_PACKAGE_BRCMFMAC_SDIO_FIRMWARE_RPI
 	select BR2_PACKAGE_BRCMFMAC_SDIO_FIRMWARE_RPI_WIFI
 	select BR2_PACKAGE_WIRELESS_REGDB # country-specific Wi-Fi channels
+	select BR2_PACKAGE_IW # disable Wi-Fi power saving
 	help
 	  Development images only. Reads Wi-Fi settings and SSH public
 	  keys from the boot partition, brings up DHCP on Ethernet and

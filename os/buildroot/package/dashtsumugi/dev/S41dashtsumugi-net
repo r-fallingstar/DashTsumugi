@@ -26,6 +26,9 @@ bring_up() {
     echo "$out" | tail -n 3 | while IFS= read -r line; do log "  $line"; done
     return 0
   fi
+  # brcmfmac power saving makes the board drop off the network or answer
+  # slowly when idle; keep the radio awake on the development bench.
+  iw dev wlan0 set power_save off 2>/dev/null || log "could not disable Wi-Fi power saving"
   udhcpc -b -S -i wlan0 -p /var/run/udhcpc.wlan0.pid >/dev/null 2>&1
   # Report the association result once, for the HDMI log.
   n=0
