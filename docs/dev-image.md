@@ -78,6 +78,18 @@ mkdir -p "$win_ssh" && cp ~/.ssh/id_ed25519 "$win_ssh/"
 /mnt/c/Windows/System32/OpenSSH/ssh.exe root@<board-ip>
 ```
 
+`deploy-dev.sh` cannot show a passphrase prompt through Windows OpenSSH. If your key has a passphrase, load it into the Windows ssh-agent once. First, in an administrator PowerShell:
+
+```powershell
+Set-Service ssh-agent -StartupType Automatic; Start-Service ssh-agent
+```
+
+Then, in a normal PowerShell:
+
+```powershell
+C:\Windows\System32\OpenSSH\ssh-add.exe
+```
+
 Setting `networkingMode=mirrored` under `[wsl2]` in `%USERPROFILE%\.wslconfig` (Windows 11) lets WSL join the LAN directly in many setups.
 
 ## 5. Update the app without re-flashing
