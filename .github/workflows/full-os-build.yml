@@ -68,11 +68,15 @@ jobs:
           if [ "$DASHTSUMUGI_VARIANT" = dev ]; then
             for f in usr/sbin/dropbear usr/sbin/wpa_supplicant usr/sbin/wpa_passphrase usr/sbin/wpa_cli usr/sbin/iw \
                      etc/init.d/S30dashtsumugi-bootcfg etc/init.d/S41dashtsumugi-net \
-                     usr/libexec/dashtsumugi/announce-ip; do
+                     usr/libexec/dashtsumugi/announce-ip usr/bin/dashtsumugi-bench \
+                     usr/bin/ffmpeg usr/bin/stress-ng; do
               test -x "$out/target/$f"
             done
             grep -qx 'DROPBEAR_ARGS="-s"' "$out/target/etc/default/dropbear"
             grep -qx 'options brcmfmac feature_disable=0x82000' "$out/target/etc/modprobe.d/brcmfmac.conf"
+            # VideoCore H.264 codec module used by dashtsumugi-bench.
+            find "$out/target/lib/modules" -name 'bcm2835-codec.ko*' | grep -q .
+            du -sh "$out/target" "$out/images/rootfs.ext2"
             ls "$out"/target/lib/firmware/brcm/brcmfmac43455-sdio.* > /dev/null
             test -s "$out/images/rpi-firmware/dashtsumugi-dev.txt.example"
           else

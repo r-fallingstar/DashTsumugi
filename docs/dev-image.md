@@ -7,6 +7,8 @@ The `dev` variant of the bench image is for headless development: no keyboard or
 - the board's SSH address shown on the HDMI screen once it has one
 - `scripts/deploy-dev.sh` to replace the app over SSH without re-flashing ([ADR 0003](adr/0003-ota-updates.md), phase 0)
 
+- `dashtsumugi-bench`, which measures CPU, memory, thermal behaviour, SD card throughput and hardware H.264 decoding ([performance baseline](performance.md))
+
 It also contains the proprietary Broadcom/Cypress Wi-Fi firmware. **Never publish or share a dev image.** The Wi-Fi password is stored in plain text on the SD card: use a test or guest network, and keep the board on a network you trust.
 
 ## 1. Create an SSH key (WSL Ubuntu, once)

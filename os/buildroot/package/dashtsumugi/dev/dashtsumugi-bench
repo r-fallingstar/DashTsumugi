@@ -1,0 +1,144 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# DashTsumugi performance baseline for the bench board (development image).
+# Prints a Markdown report and saves it under /root. Takes about 5 minutes.
+#
+#   dashtsumugi-bench            full run
+#   dashtsumugi-bench --quick    shorter load phases (about 2 minutes)
+#
+# Measures: board/firmware state, boot timing, CPU (1 and 4 cores), memory
+# bandwidth, thermal/clock behaviour under sustained load, SD card throughput,
+# and H.264 decoding with the VideoCore hardware decoder (V4L2 M2M) versus
+# software. 3D/GPU rendering needs the KMS display stack and is not covered yet.
+set -u
+quick=0
+[ "${1:-}" = --quick ] && quick=1
+if [ $quick = 1 ]; then cpu_s=10; heat_s=60; else cpu_s=20; heat_s=180; fi
+work=/root/bench-work
+report=/root/bench-$(date +%Y%m%d-%H%M%S).md
+mkdir -p "$work"
+
+out() { echo "$*" | tee -a "$report"; }
+section() { out ""; out "## $1"; out ""; }
+temp_c() { awk '{ printf "%.1f", $1 / 1000 }' /sys/class/thermal/thermal_zone0/temp 2>/dev/null; }
+freq_mhz() { awk '{ printf "%d", $1 / 1000 }' /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq 2>/dev/null || echo "?"; }
+throttled() {
+  f=/sys/devices/platform/soc/soc:firmware/get_throttled
+  [ -r "$f" ] && cat "$f" || echo "n/a"
+}
+# stress-ng "bogo ops/s (real time)" for one stressor from --metrics-brief output.
+bogo() { awk -v s="$1" '$0 ~ "\\] " s " " { print $(NF-1); exit }'; }
+
+: >"$report"
+out "# DashTsumugi bench report"
+out ""
+out "Generated $(date -u +%Y-%m-%dT%H:%M:%SZ) by dashtsumugi-bench$( [ $quick = 1 ] && echo ' --quick')."
+
+section "Board"
+out "| Item | Value |"
+out "| --- | --- |"
+out "| Model | $(tr -d '\0' </proc/device-tree/model 2>/dev/null) |"
+out "| Kernel | $(uname -r) |"
+out "| CPUs | $(grep -c ^processor /proc/cpuinfo) |"
+out "| Memory | $(awk '/MemTotal/ { printf "%d MB", $2 / 1024 }' /proc/meminfo) total, $(awk '/MemAvailable/ { printf "%d MB", $2 / 1024 }' /proc/meminfo) available |"
+out "| CPU governor | $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo n/a) |"
+out "| CPU max clock | $(awk '{ printf "%d MHz", $1 / 1000 }' /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq 2>/dev/null || echo n/a) |"
+out "| Idle temperature | $(temp_c) °C |"
+out "| Throttle flags | $(throttled) (0x0 = never under-voltage or throttled since boot) |"
+out "| Root file system | $(df -h / | awk 'NR==2 { print $3 " used of " $2 }') |"
+
+section "Boot"
+init_t=$(dmesg | sed -n 's/^\[ *\([0-9.]*\)\] Run \/sbin\/init.*/\1/p' | head -n 1)
+out "| Milestone | Seconds since kernel start |"
+out "| --- | --- |"
+out "| Kernel starts /sbin/init | ${init_t:-?} |"
+out "| Uptime now | $(cut -d' ' -f1 /proc/uptime) |"
+out ""
+out "The smoke check uptime (PASS line on HDMI) marks the end of the init scripts."
+
+section "CPU"
+if command -v stress-ng >/dev/null; then
+  one=$(stress-ng --cpu 1 --cpu-method matrixprod -t "${cpu_s}s" --metrics-brief 2>&1 | bogo cpu)
+  four=$(stress-ng --cpu 4 --cpu-method matrixprod -t "${cpu_s}s" --metrics-brief 2>&1 | bogo cpu)
+  mem=$(stress-ng --stream 1 -t "${cpu_s}s" --metrics 2>&1 | sed -n 's/.*memory rate: *//p' | head -n 1)
+  out "| Test | Result |"
+  out "| --- | --- |"
+  out "| matrixprod, 1 core | ${one:-?} bogo ops/s |"
+  out "| matrixprod, 4 cores | ${four:-?} bogo ops/s |"
+  out "| Memory stream, 1 core | ${mem:-?} |"
+  out ""
+  out "Bogo ops are stress-ng's relative units: compare runs on the same image, not across tools."
+else
+  out "stress-ng not installed."
+fi
+
+section "Sustained load (${heat_s} s, 4 cores)"
+if command -v stress-ng >/dev/null; then
+  stress-ng --cpu 4 --cpu-method matrixprod -t "${heat_s}s" >/dev/null 2>&1 &
+  pid=$!
+  out "| Time (s) | Temperature (°C) | CPU clock (MHz) | Throttle flags |"
+  out "| --- | --- | --- | --- |"
+  t=0
+  while kill -0 $pid 2>/dev/null; do
+    out "| $t | $(temp_c) | $(freq_mhz) | $(throttled) |"
+    sleep 15
+    t=$((t + 15))
+  done
+  out "| after | $(temp_c) | $(freq_mhz) | $(throttled) |"
+  out ""
+  out "Pi 3 firmware soft-limits the clock from 60 °C and throttles hard at 80-85 °C. Flags: bit 0 under-voltage now, bit 1 frequency capped, bit 2 throttled; bits 16-18 the same since boot."
+fi
+
+section "SD card"
+sync
+w=$(dd if=/dev/zero of="$work/sd.tmp" bs=1M count=64 conv=fsync 2>&1 | tail -n 1)
+echo 3 >/proc/sys/vm/drop_caches
+r=$(dd if="$work/sd.tmp" of=/dev/null bs=1M 2>&1 | tail -n 1)
+rm -f "$work/sd.tmp"
+out "| Test | dd summary |"
+out "| --- | --- |"
+out "| Write 64 MB, fsync | $w |"
+out "| Read 64 MB, cold cache | $r |"
+
+section "H.264 decoding"
+modprobe -q bcm2835-codec 2>/dev/null || modprobe -q bcm2835_codec 2>/dev/null
+if ! command -v ffmpeg >/dev/null; then
+  out "ffmpeg not installed."
+elif ! ffmpeg -hide_banner -decoders 2>/dev/null | grep -q h264_v4l2m2m; then
+  out "ffmpeg has no h264_v4l2m2m decoder."
+else
+  out "Clips are generated on the board with the hardware encoder (testsrc2, 10 s, 30 fps). Decoding writes to a null sink: this measures decode throughput, not display."
+  out ""
+  out "| Clip | Decoder | Decode speed | Wall time |"
+  out "| --- | --- | --- | --- |"
+  for res in 1280x720 1920x1080; do
+    clip="$work/test-$res.mp4"
+    if [ ! -s "$clip" ]; then
+      ffmpeg -hide_banner -loglevel error -y -f lavfi -i "testsrc2=size=$res:rate=30" -t 10 \
+        -pix_fmt yuv420p -c:v h264_v4l2m2m -b:v 6M "$clip" 2>"$work/encode-$res.log"
+    fi
+    if [ ! -s "$clip" ]; then
+      out "| $res | (clip could not be created: $(tail -n 1 "$work/encode-$res.log" 2>/dev/null)) | | |"
+      continue
+    fi
+    for dec in h264_v4l2m2m h264; do
+      start=$(cut -d' ' -f1 /proc/uptime)
+      speed=$(ffmpeg -hide_banner -nostats -benchmark -c:v $dec -i "$clip" -f null - 2>&1 |
+        sed -n 's/.*speed= *\([0-9.]*x\).*/\1/p' | tail -n 1)
+      end=$(cut -d' ' -f1 /proc/uptime)
+      label=$dec
+      [ $dec = h264 ] && label="h264 (software, 4 threads)"
+      out "| $res | $label | ${speed:-failed} | $(awk -v a="$start" -v b="$end" 'BEGIN { printf "%.1f s", b - a }') |"
+    done
+  done
+  out ""
+  out "1.0x is real time for 30 fps. Projection needs sustained real-time decoding at the phone's chosen resolution, typically 800x480 to 1920x1080."
+fi
+
+section "After the run"
+out "| Item | Value |"
+out "| --- | --- |"
+out "| Temperature | $(temp_c) °C |"
+out "| Throttle flags | $(throttled) |"
+out ""
+echo "Report saved to $report" >&2

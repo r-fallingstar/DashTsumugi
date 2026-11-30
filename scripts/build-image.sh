@@ -46,6 +46,7 @@ settings = {
     "BR2_TARGET_GENERIC_ISSUE": '"DashTsumugi pre-alpha DEVELOPMENT image (SSH enabled)"' if dev
                                 else '"DashTsumugi pre-alpha bench image"',
     "BR2_PACKAGE_DASHTSUMUGI_DEV": "y" if dev else "n",
+    "BR2_PACKAGE_DASHTSUMUGI_BENCH": "y" if dev else "n",
     "BR2_SYSTEM_DHCP": '""',
     "BR2_TARGET_ENABLE_ROOT_LOGIN": "n",
     "BR2_CCACHE": "y" if ccache else "n",
@@ -62,7 +63,7 @@ for setting in BR2_PACKAGE_DASHTSUMUGI BR2_INIT_BUSYBOX BR2_aarch64; do
   grep -qx "$setting=y" "$out/.config"
 done
 if [[ $variant == dev ]]; then
-  for setting in BR2_PACKAGE_DASHTSUMUGI_DEV BR2_PACKAGE_DROPBEAR BR2_PACKAGE_WPA_SUPPLICANT BR2_PACKAGE_BRCMFMAC_SDIO_FIRMWARE_RPI_WIFI; do
+  for setting in BR2_PACKAGE_DASHTSUMUGI_DEV BR2_PACKAGE_DASHTSUMUGI_BENCH BR2_PACKAGE_FFMPEG BR2_PACKAGE_STRESS_NG BR2_PACKAGE_DROPBEAR BR2_PACKAGE_WPA_SUPPLICANT BR2_PACKAGE_BRCMFMAC_SDIO_FIRMWARE_RPI_WIFI; do
     grep -qx "$setting=y" "$out/.config" || { echo "$setting not enabled" >&2; exit 1; }
   done
 else

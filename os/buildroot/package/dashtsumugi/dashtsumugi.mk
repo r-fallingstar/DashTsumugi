@@ -29,4 +29,11 @@ define DASHTSUMUGI_INSTALL_IMAGES_CMDS
 endef
 endif
 
+ifeq ($(BR2_PACKAGE_DASHTSUMUGI_BENCH),y)
+define DASHTSUMUGI_INSTALL_BENCH
+	$(INSTALL) -D -m 0755 $(DASHTSUMUGI_DEV_FILES)/dashtsumugi-bench $(TARGET_DIR)/usr/bin/dashtsumugi-bench
+endef
+DASHTSUMUGI_POST_INSTALL_TARGET_HOOKS += DASHTSUMUGI_INSTALL_BENCH
+endif
+
 $(eval $(cmake-package))
