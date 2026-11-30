@@ -110,4 +110,13 @@ From WSL with Windows OpenSSH (see above):
 DASHTSUMUGI_SSH=/mnt/c/Windows/System32/OpenSSH/ssh.exe bash scripts/deploy-dev.sh 192.168.1.23
 ```
 
-This cross-compiles with the dev image's toolchain, replaces `/usr/bin/dashtsumugi`, runs the smoke check and redraws the logo. Only the app is updated; changes to the OS configuration still need a rebuild and re-flash until A/B updates exist.
+After a dev image rebuild that adds packages or changes init scripts, but not the kernel or boot files, copy the whole root file system instead of re-flashing, then reboot:
+
+```sh
+DASHTSUMUGI_SSH=/mnt/c/Windows/System32/OpenSSH/ssh.exe bash scripts/deploy-dev.sh --rootfs 192.168.1.23
+ssh root@192.168.1.23 reboot
+```
+
+`--rootfs` unpacks into a staging directory on the board, then renames each file into place, so running programs are not disturbed. It keeps the board's SSH host keys, `/root` and runtime directories. It refuses to run if the kernel, device trees or firmware configuration differ from the board's boot partition, or if there is not enough free space; re-flash in those cases. Files removed from the build are not deleted on the board. There is no rollback.
+
+The app-only form above cross-compiles with the dev image's toolchain, replaces `/usr/bin/dashtsumugi`, runs the smoke check and redraws the logo. Kernel or boot-file changes still need a re-flash until A/B updates exist.

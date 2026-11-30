@@ -6,13 +6,34 @@
 # users; full-image A/B updates are planned (docs/adr/0003-ota-updates.md).
 #
 # Usage: bash scripts/deploy-dev.sh BOARD_IP_OR_HOSTNAME
+#        bash scripts/deploy-dev.sh --rootfs BOARD_IP_OR_HOSTNAME
+# --rootfs copies the whole root file system of the last dev image build
+# (out/rpi3-arm64-dev/target) to the board and asks for a reboot: use it after
+# adding packages or changing init scripts. It refuses if the boot partition
+# (kernel, device trees, firmware config) changed; then re-flash instead.
 # Requires a completed dev image build (DASHTSUMUGI_VARIANT=dev scripts/build-image.sh).
 # DASHTSUMUGI_SSH selects the SSH client, e.g. Windows OpenSSH from WSL when WSL
 # cannot reach the LAN:  DASHTSUMUGI_SSH=/mnt/c/Windows/System32/OpenSSH/ssh.exe
 set -euo pipefail
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-host=${1:?Usage: bash scripts/deploy-dev.sh BOARD_IP_OR_HOSTNAME}
+rootfs=0
+if [[ ${1:-} == --rootfs ]]; then rootfs=1; shift; fi
+host=${1:?Usage: bash scripts/deploy-dev.sh [--rootfs] BOARD_IP_OR_HOSTNAME}
 out="$repo/out/rpi3-arm64-dev"
+ssh_cmd=${DASHTSUMUGI_SSH:-ssh}
+if [[ $rootfs == 1 ]]; then
+  [[ -d $out/target && -f $out/images/Image ]] || { echo "No dev image build in $out" >&2; exit 1; }
+  # Boot files the board must already have, as the new build produced them.
+  boot_sums=$(cd "$out/images" && sha256sum Image ./*.dtb | sed 's#  \./#  #'; cd "$out/images/rpi-firmware" && sha256sum config.txt cmdline.txt)
+  echo "Copying $(du -sh "$out/target" | cut -f1) root file system to $host (dev image $(sed -n 's/^dashtsumugi_commit=//p' "$out/legal-info/build-info.txt" | cut -c1-7))..."
+  # Board-local state stays: SSH host keys, root's home, and runtime directories.
+  tar -C "$out/target" --exclude=./etc/dropbear --exclude=./root --exclude=./dev --exclude=./proc \
+      --exclude=./sys --exclude=./run --exclude=./tmp --exclude=./var -czf - . |
+    "$ssh_cmd" -o ConnectTimeout=10 "root@$host" \
+      "NEED_KB=$(du -sk "$out/target" | cut -f1) BOOT_SUMS=\$(echo $(printf '%s\n' "$boot_sums" | base64 -w0) | base64 -d) sh -c \"\$(echo $(base64 -w0 < "$repo/scripts/rootfs-sync-remote.sh") | base64 -d)\""
+  echo "Reboot the board to finish:  ssh root@$host reboot"
+  exit 0
+fi
 toolchain="$out/host/share/buildroot/toolchainfile.cmake"
 [[ -f $toolchain ]] || { echo "No dev toolchain; build the dev image first: DASHTSUMUGI_VARIANT=dev bash scripts/build-image.sh BUILDROOT build" >&2; exit 1; }
 for tool in cmake file; do
@@ -24,7 +45,6 @@ cmake --build "$build" -j "$(nproc)"
 binary="$build/dashtsumugi"
 file "$binary" | grep -q 'ARM aarch64' || { echo "Not an AArch64 binary: $binary" >&2; exit 1; }
 sum=$(sha256sum "$binary" | cut -d' ' -f1)
-ssh_cmd=${DASHTSUMUGI_SSH:-ssh}
 # One connection, so a key passphrase is asked for only once. Stream the binary
 # on stdin instead of scp: Dropbear has no SFTP server.
 "$ssh_cmd" -o ConnectTimeout=10 "root@$host" "set -e

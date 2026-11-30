@@ -6,7 +6,7 @@ A head unit in a car is rarely next to a keyboard or SD card reader, so updates 
 
 ## Phases
 
-0. **Developer deploy (implemented).** The `dev` image variant joins Wi-Fi or Ethernet and runs a key-only SSH server. `scripts/deploy-dev.sh` cross-compiles the app with the Buildroot toolchain and replaces `/usr/bin/dashtsumugi` over SSH. It updates the application only, has no rollback, and is not for users.
+0. **Developer deploy (implemented).** The `dev` image variant joins Wi-Fi or Ethernet and runs a key-only SSH server. `scripts/deploy-dev.sh` cross-compiles the app with the Buildroot toolchain and replaces `/usr/bin/dashtsumugi` over SSH. `--rootfs` also replaces the root file system files of the running board, but not the kernel or boot files. Neither form has rollback, and neither is for users.
 1. **A/B full-image updates with rollback.** There are two root file system slots. An update is installed into the inactive slot and the bootloader tries it once. The new slot is marked good only after the system confirms health, for example when the DashTsumugi service starts and the display works. Otherwise the board falls back to the previous slot. Candidates:
    - **RAUC with U-Boot** boot counting on the Pi 3. RAUC is in Buildroot, uses signed bundles and has a hawkBit client.
    - **SWUpdate** is the alternative.
