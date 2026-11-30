@@ -7,6 +7,8 @@
 #
 # Usage: bash scripts/deploy-dev.sh BOARD_IP_OR_HOSTNAME
 # Requires a completed dev image build (DASHTSUMUGI_VARIANT=dev scripts/build-image.sh).
+# DASHTSUMUGI_SSH selects the SSH client, e.g. Windows OpenSSH from WSL when WSL
+# cannot reach the LAN:  DASHTSUMUGI_SSH=/mnt/c/Windows/System32/OpenSSH/ssh.exe
 set -euo pipefail
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 host=${1:?Usage: bash scripts/deploy-dev.sh BOARD_IP_OR_HOSTNAME}
@@ -18,10 +20,11 @@ cmake -S "$repo" -B "$build" -DCMAKE_TOOLCHAIN_FILE="$toolchain" -DCMAKE_BUILD_T
 cmake --build "$build" -j "$(nproc)"
 binary="$build/dashtsumugi"
 file "$binary" | grep -q 'ARM aarch64' || { echo "Not an AArch64 binary: $binary" >&2; exit 1; }
+ssh_cmd=${DASHTSUMUGI_SSH:-ssh}
 ssh_opts=(-o ConnectTimeout=10 -o BatchMode=yes)
 # Stream instead of scp: Dropbear has no SFTP server.
-ssh "${ssh_opts[@]}" "root@$host" 'cat > /usr/bin/dashtsumugi.new' < "$binary"
-ssh "${ssh_opts[@]}" "root@$host" 'set -e
+"$ssh_cmd" "${ssh_opts[@]}" "root@$host" 'cat > /usr/bin/dashtsumugi.new' < "$binary"
+"$ssh_cmd" "${ssh_opts[@]}" "root@$host" 'set -e
   chmod 0755 /usr/bin/dashtsumugi.new
   mv /usr/bin/dashtsumugi.new /usr/bin/dashtsumugi
   sync

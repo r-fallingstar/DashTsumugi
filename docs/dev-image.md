@@ -68,12 +68,30 @@ ssh-keygen -R 192.168.1.23
 
 Lines starting with `Dev:` below the logo report what was read from the boot drive and the Wi-Fi result, for example `SSH keys: 1 loaded`, `Wi-Fi connected`, or `Wi-Fi not connected after 30 s`. If the screen shows `no network address after 90 s`, it also prints the Wi-Fi state and any driver errors. Check the SSID and password and that the network allows WPA2, or try Ethernet. Network setup runs in the background and does not delay boot.
 
+### If WSL cannot reach the board
+
+`ssh` from WSL can fail with `No route to host` or `Destination Host Unreachable` even though Windows reaches the board, for example alongside a VPN client. Check from PowerShell with `Test-NetConnection <board-ip> -Port 22`. If that succeeds, use Windows OpenSSH from WSL; its traffic goes through Windows. Copy the key to Windows once:
+
+```sh
+win_ssh="/mnt/c/Users/$(cmd.exe /c 'echo %USERNAME%' 2>/dev/null | tr -d '\r')/.ssh"
+mkdir -p "$win_ssh" && cp ~/.ssh/id_ed25519 "$win_ssh/"
+/mnt/c/Windows/System32/OpenSSH/ssh.exe root@<board-ip>
+```
+
+Setting `networkingMode=mirrored` under `[wsl2]` in `%USERPROFILE%\.wslconfig` (Windows 11) lets WSL join the LAN directly in many setups.
+
 ## 5. Update the app without re-flashing
 
 After changing code under `src/`:
 
 ```sh
 bash scripts/deploy-dev.sh 192.168.1.23
+```
+
+From WSL with Windows OpenSSH (see above):
+
+```sh
+DASHTSUMUGI_SSH=/mnt/c/Windows/System32/OpenSSH/ssh.exe bash scripts/deploy-dev.sh 192.168.1.23
 ```
 
 This cross-compiles with the dev image's toolchain, replaces `/usr/bin/dashtsumugi`, runs the smoke check and redraws the logo. Only the app is updated; changes to the OS configuration still need a rebuild and re-flash until A/B updates exist.
