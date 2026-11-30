@@ -11,4 +11,22 @@ define DASHTSUMUGI_INSTALL_INIT_SYSV
 	$(INSTALL) -D -m 0755 $(BR2_EXTERNAL_DASHTSUMUGI_PATH)/package/dashtsumugi/S99dashtsumugi $(TARGET_DIR)/etc/init.d/S99dashtsumugi
 endef
 
+DASHTSUMUGI_DEV_FILES = $(BR2_EXTERNAL_DASHTSUMUGI_PATH)/package/dashtsumugi/dev
+ifeq ($(BR2_PACKAGE_DASHTSUMUGI_DEV),y)
+define DASHTSUMUGI_INSTALL_DEV_FILES
+	$(INSTALL) -D -m 0755 $(DASHTSUMUGI_DEV_FILES)/S30dashtsumugi-bootcfg $(TARGET_DIR)/etc/init.d/S30dashtsumugi-bootcfg
+	$(INSTALL) -D -m 0755 $(DASHTSUMUGI_DEV_FILES)/S41dashtsumugi-net $(TARGET_DIR)/etc/init.d/S41dashtsumugi-net
+	$(INSTALL) -D -m 0755 $(DASHTSUMUGI_DEV_FILES)/announce-ip $(TARGET_DIR)/usr/libexec/dashtsumugi/announce-ip
+	$(INSTALL) -D -m 0644 $(DASHTSUMUGI_DEV_FILES)/dropbear.default $(TARGET_DIR)/etc/default/dropbear
+	$(INSTALL) -D -m 0644 $(DASHTSUMUGI_DEV_FILES)/brcmfmac.conf $(TARGET_DIR)/etc/modprobe.d/brcmfmac.conf
+endef
+DASHTSUMUGI_POST_INSTALL_TARGET_HOOKS += DASHTSUMUGI_INSTALL_DEV_FILES
+# Example settings file on the FAT boot partition, editable from any PC.
+DASHTSUMUGI_INSTALL_IMAGES = YES
+DASHTSUMUGI_DEPENDENCIES += rpi-firmware
+define DASHTSUMUGI_INSTALL_IMAGES_CMDS
+	$(INSTALL) -D -m 0644 $(DASHTSUMUGI_DEV_FILES)/dashtsumugi-dev.txt.example $(BINARIES_DIR)/rpi-firmware/dashtsumugi-dev.txt.example
+endef
+endif
+
 $(eval $(cmake-package))

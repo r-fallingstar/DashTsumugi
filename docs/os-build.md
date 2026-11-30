@@ -35,6 +35,12 @@ Outputs: `out/rpi3-arm64/images/sdcard.img`, compressed image and SHA256SUMS und
 
 Set `BR2_DL_DIR` to a persistent directory to reuse downloaded source tarballs between builds (the CI caches it). Buildroot re-verifies every download against its hash files.
 
+`build-image.sh` cleans the output directory's build products when the Buildroot configuration changed since the last build of that directory, because Buildroot does not rebuild packages that were already built. Downloads and ccache are kept.
+
+## Image variants
+
+`DASHTSUMUGI_VARIANT=bench` (the default) has no network services and no login. `DASHTSUMUGI_VARIANT=dev` adds Wi-Fi/Ethernet, key-only SSH and app deployment over the network, and builds into `out/rpi3-arm64-dev`. See [development image](dev-image.md). Never distribute dev images.
+
 ## Faster rebuilds
 
 ```sh

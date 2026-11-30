@@ -26,6 +26,8 @@ case "$1" in
     status=$?
     say "$output"
     read -r uptime _ </proc/uptime
+    # Development images: report the SSH address once the network is up.
+    [ -x /usr/libexec/dashtsumugi/announce-ip ] && /usr/libexec/dashtsumugi/announce-ip &
     if [ "$status" -eq 0 ]; then
       say "DashTsumugi bench smoke: PASS (uptime ${uptime}s)"
     else

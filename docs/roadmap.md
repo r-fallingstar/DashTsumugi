@@ -9,7 +9,7 @@ All milestones are development goals, not compatibility promises or delivery dat
 - [ ] M1: Buildroot bench image, Pi 3 B+ performance baseline, compare OS architectures. Bench image builds in CI and boots on a Pi 3 B+ ([2026-11-29](bench-results/2026-11-29-rpi3bplus.md)); performance baseline pending.
 - [ ] M2: wired Android Auto, touch, audio and microphone; validate current phone interoperability.
 - [ ] M3: Apple CarPlay feasibility, including dongle/backend and licensing review.
-- [ ] M4: wireless connectivity, automatic reconnection, latency and boot optimization.
+- [ ] M4: wireless connectivity, automatic reconnection, latency and boot optimization. Network updates: developer deploy over SSH done; A/B image updates with rollback planned ([ADR 0003](adr/0003-ota-updates.md)).
 - [ ] M5: AWS210 OEM display, touch, audio, reverse and power interfaces; independent fallback validation.
 - [ ] M6: simulated speed/location injection, isolated pulse capture, GNSS/IMU; verify phone-side positioning behavior.
 - [ ] M7: first-run setup, flashable images, recovery, source and license distribution audit.

@@ -1,0 +1,5 @@
+# DashTsumugi development image settings. Copy to the SD card's boot drive
+# as dashtsumugi-dev.txt. Stored in plain text: use a test network.
+WIFI_SSID=YourNetworkName
+WIFI_PSK=YourWiFiPassword
+WIFI_COUNTRY=JP
