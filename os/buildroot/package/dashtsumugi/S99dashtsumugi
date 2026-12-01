@@ -30,8 +30,20 @@ case "$1" in
     [ -x /usr/libexec/dashtsumugi/announce-ip ] && /usr/libexec/dashtsumugi/announce-ip &
     if [ "$status" -eq 0 ]; then
       say "DashTsumugi bench smoke: PASS (uptime ${uptime}s)"
+      if [ -x /usr/bin/rauc ] && grep -q 'rauc\.slot=' /proc/cmdline; then
+        if rauc_out=$(/usr/bin/rauc status mark-good 2>&1); then
+          say "DashTsumugi OTA: slot marked good"
+        else
+          say "DashTsumugi OTA: mark-good failed: $rauc_out"
+        fi
+      fi
     else
       say "DashTsumugi bench smoke: FAIL (exit $status, uptime ${uptime}s)"
+      if [ -x /usr/bin/rauc ] && grep -q 'rauc\.slot=' /proc/cmdline && ! grep -qw dashtsumugi.noreboot /proc/cmdline; then
+        say "DashTsumugi OTA: not marking slot good; rebooting in 5s for rollback"
+        sleep 5
+        reboot
+      fi
       exit 1
     fi
     ;;

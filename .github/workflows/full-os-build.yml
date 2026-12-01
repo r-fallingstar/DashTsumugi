@@ -86,7 +86,13 @@ jobs:
             bash scripts/build-bundle.sh "$RUNNER_TEMP/ci-test.raucb"
           test -s "$RUNNER_TEMP/ci-test.raucb"
           "$out/host/bin/rauc" info --keyring="$RUNNER_TEMP/rauc-keys/dev-ca.cert.pem" "$RUNNER_TEMP/ci-test.raucb"
-          rm -f "$RUNNER_TEMP/ci-test.raucb" "$RUNNER_TEMP/ci-test.raucb.sha256"
+          DASHTSUMUGI_RAUC_CERT="$RUNNER_TEMP/rauc-keys/dev-ca.cert.pem" \
+            DASHTSUMUGI_RAUC_KEY="$RUNNER_TEMP/rauc-keys/dev-ca.key.pem" \
+            bash scripts/build-bundle.sh --broken-smoke "$RUNNER_TEMP/ci-broken.raucb"
+          test -s "$RUNNER_TEMP/ci-broken.raucb"
+          "$out/host/bin/rauc" info --keyring="$RUNNER_TEMP/rauc-keys/dev-ca.cert.pem" "$RUNNER_TEMP/ci-broken.raucb"
+          rm -f "$RUNNER_TEMP/ci-test.raucb" "$RUNNER_TEMP/ci-test.raucb.sha256" "$RUNNER_TEMP/ci-broken.raucb" "$RUNNER_TEMP/ci-broken.raucb.sha256"
+          grep -q 'rauc status mark-good' "$out/target/etc/init.d/S99dashtsumugi"
           test -x "$out/target/usr/bin/dashtsumugi"
           readelf -h "$out/target/usr/bin/dashtsumugi" | grep -E 'Machine:.*AArch64'
           test -x "$out/target/etc/init.d/S99dashtsumugi"
