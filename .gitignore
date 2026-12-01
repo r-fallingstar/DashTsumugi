@@ -22,6 +22,7 @@ compile_commands.json
 /captures/
 *.img
 *.img.xz
+*.raucb
 # IDE
 .vscode/
 .idea/

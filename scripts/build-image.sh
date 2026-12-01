@@ -53,8 +53,10 @@ settings = {
     # Boot via U-Boot; kernel Image lives in /boot/Image inside the rootfs
     # so A/B updates can atomically switch kernel and userspace together.
     "BR2_PACKAGE_RPI_FIRMWARE_CONFIG_FILE": '"$(BR2_EXTERNAL_DASHTSUMUGI_PATH)/board/raspberrypi3-64/config_3_64bit.txt"',
+    "BR2_ROOTFS_POST_BUILD_SCRIPT": '"$(BR2_EXTERNAL_DASHTSUMUGI_PATH)/board/raspberrypi3-64/post-build.sh"',
     "BR2_ROOTFS_POST_IMAGE_SCRIPT": '"$(BR2_EXTERNAL_DASHTSUMUGI_PATH)/board/raspberrypi3-64/post-image.sh"',
     "BR2_LINUX_KERNEL_INSTALL_TARGET": "y",
+    "BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES": '"$(BR2_EXTERNAL_DASHTSUMUGI_PATH)/board/raspberrypi3-64/linux-rauc.fragment"',
     "BR2_TARGET_ROOTFS_EXT2_SIZE": '"256M"',
     "BR2_TARGET_UBOOT": "y",
     "BR2_TARGET_UBOOT_BUILD_SYSTEM_KCONFIG": "y",
@@ -68,6 +70,13 @@ settings = {
     "BR2_PACKAGE_HOST_UBOOT_TOOLS": "y",
     "BR2_PACKAGE_HOST_UBOOT_TOOLS_BOOT_SCRIPT": "y",
     "BR2_PACKAGE_HOST_UBOOT_TOOLS_BOOT_SCRIPT_SOURCE": '"$(BR2_EXTERNAL_DASHTSUMUGI_PATH)/board/raspberrypi3-64/boot.cmd"',
+    "BR2_PACKAGE_HOST_UBOOT_TOOLS_ENVIMAGE": "y",
+    "BR2_PACKAGE_HOST_UBOOT_TOOLS_ENVIMAGE_SOURCE": '"$(BR2_EXTERNAL_DASHTSUMUGI_PATH)/board/raspberrypi3-64/uboot-env.txt"',
+    "BR2_PACKAGE_HOST_UBOOT_TOOLS_ENVIMAGE_SIZE": '"0x4000"',
+    # RAUC A/B update controller (CLI standalone mode, no D-Bus required on BusyBox init).
+    "BR2_PACKAGE_RAUC": "y",
+    "BR2_PACKAGE_HOST_RAUC": "y",
+    "BR2_PACKAGE_E2FSPROGS": "y",
 }
 if ccache:
     settings["BR2_CCACHE_INITIAL_SETUP"] = '"--max-size=3G"'
@@ -77,7 +86,7 @@ lines.extend("# " + key + " is not set" if value == "n" else key + "=" + value f
 p.write_text("\n".join(lines) + "\n")
 PY
 make "${args[@]}" olddefconfig
-for setting in BR2_PACKAGE_DASHTSUMUGI BR2_INIT_BUSYBOX BR2_aarch64 BR2_LINUX_KERNEL_INSTALL_TARGET BR2_TARGET_UBOOT BR2_TARGET_UBOOT_FORMAT_BIN BR2_PACKAGE_HOST_UBOOT_TOOLS_BOOT_SCRIPT; do
+for setting in BR2_PACKAGE_DASHTSUMUGI BR2_INIT_BUSYBOX BR2_aarch64 BR2_LINUX_KERNEL_INSTALL_TARGET BR2_TARGET_UBOOT BR2_TARGET_UBOOT_FORMAT_BIN BR2_PACKAGE_HOST_UBOOT_TOOLS_BOOT_SCRIPT BR2_PACKAGE_HOST_UBOOT_TOOLS_ENVIMAGE BR2_PACKAGE_RAUC BR2_PACKAGE_HOST_RAUC BR2_PACKAGE_UBOOT_TOOLS_FWPRINTENV BR2_PACKAGE_E2FSPROGS; do
   grep -qx "$setting=y" "$out/.config" || { echo "$setting not enabled" >&2; exit 1; }
 done
 if [[ $variant == dev ]]; then
@@ -98,6 +107,16 @@ fi
 rm -f "$prev_config"
 [[ $mode == build ]] || exit 0
 [[ -z $(git -C "$repo" status --porcelain) ]] || { echo "Commit tracked changes before building the image" >&2; exit 1; }
+# Use the local development RAUC public keyring if present (private keys stay on host).
+if [[ -z "${DASHTSUMUGI_RAUC_KEYRING:-}" && -f "$HOME/.dashtsumugi/keys/dev-ca.cert.pem" ]]; then
+  export DASHTSUMUGI_RAUC_KEYRING="$HOME/.dashtsumugi/keys/dev-ca.cert.pem"
+fi
+if [[ -n "${DASHTSUMUGI_RAUC_KEYRING:-}" ]]; then
+  export DASHTSUMUGI_RAUC_KEYRING
+  echo "Embedding RAUC keyring: $DASHTSUMUGI_RAUC_KEYRING"
+else
+  echo "Note: no DASHTSUMUGI_RAUC_KEYRING set and ~/.dashtsumugi/keys/dev-ca.cert.pem not found; /etc/rauc/keyring.pem will not be embedded." >&2
+fi
 # Stage only the application inputs, outside the source-copy recursion.
 stage="$out/app-source"
 rm -rf -- "$stage"

@@ -47,11 +47,16 @@ jobs:
           version=$(cat os/buildroot/version.txt)
           git clone --depth 1 --branch "$version" https://gitlab.com/buildroot.org/buildroot.git "$RUNNER_TEMP/buildroot"
           git -C "$RUNNER_TEMP/buildroot" rev-parse HEAD
+      - name: Generate disposable RAUC keys for CI verification
+        run: |
+          rm -rf "$RUNNER_TEMP/rauc-keys"
+          bash scripts/ota-keygen.sh "$RUNNER_TEMP/rauc-keys"
       - name: Build image locally on runner
         env:
           BR2_DL_DIR: ${{ runner.temp }}/buildroot-dl
           BR2_CCACHE_DIR: ${{ runner.temp }}/buildroot-ccache
           DASHTSUMUGI_CCACHE: '1'
+          DASHTSUMUGI_RAUC_KEYRING: ${{ runner.temp }}/rauc-keys/dev-ca.cert.pem
         run: |
           start=$(date +%s)
           bash scripts/build-image.sh "$RUNNER_TEMP/buildroot" build
@@ -62,8 +67,26 @@ jobs:
           test -s "$out/images/sdcard.img"
           test -s "$out/images/u-boot.bin"
           test -s "$out/images/boot.scr"
+          test -s "$out/images/uboot.env"
           test -s "$out/target/boot/Image"
           grep -qx 'kernel=u-boot.bin' "$out/images/rpi-firmware/config.txt"
+          part_count=$(sfdisk -d "$out/images/sdcard.img" | grep -c 'sdcard\.img[1-4] ')
+          test "$part_count" -eq 4
+          test -x "$out/target/usr/bin/rauc"
+          test -x "$out/target/usr/sbin/fw_printenv"
+          test -x "$out/target/usr/sbin/fw_setenv"
+          test -s "$out/target/etc/rauc/system.conf"
+          test -s "$out/target/etc/rauc/keyring.pem"
+          test -s "$out/target/etc/fw_env.config"
+          grep -qx 'compatible=dashtsumugi-rpi3' "$out/target/etc/rauc/system.conf"
+          grep -q '^/boot/firmware/uboot\.env ' "$out/target/etc/fw_env.config"
+          test -x "$out/host/bin/rauc"
+          DASHTSUMUGI_RAUC_CERT="$RUNNER_TEMP/rauc-keys/dev-ca.cert.pem" \
+            DASHTSUMUGI_RAUC_KEY="$RUNNER_TEMP/rauc-keys/dev-ca.key.pem" \
+            bash scripts/build-bundle.sh "$RUNNER_TEMP/ci-test.raucb"
+          test -s "$RUNNER_TEMP/ci-test.raucb"
+          "$out/host/bin/rauc" info --keyring="$RUNNER_TEMP/rauc-keys/dev-ca.cert.pem" "$RUNNER_TEMP/ci-test.raucb"
+          rm -f "$RUNNER_TEMP/ci-test.raucb" "$RUNNER_TEMP/ci-test.raucb.sha256"
           test -x "$out/target/usr/bin/dashtsumugi"
           readelf -h "$out/target/usr/bin/dashtsumugi" | grep -E 'Machine:.*AArch64'
           test -x "$out/target/etc/init.d/S99dashtsumugi"
