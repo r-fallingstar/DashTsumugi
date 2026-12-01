@@ -37,7 +37,7 @@ Not covered yet: 3D/GPU rendering, which needs the vc4 KMS display stack and Mes
 - **H.264 decode speed** is relative to real time at 30 fps. Hardware decoding above 1.0x at 1080p leaves room for projection; software decoding is shown to quantify the hardware decoder's benefit.
 - Bogo-op scores are only comparable between runs of this tool on the same image.
 
-Record results in `docs/bench-results/` with the board, power supply, cooling and image commit. Results so far: [2026-12-01, first run, invalid because of the governor](bench-results/2026-12-01-rpi3b-baseline.md).
+Enclosure and power plans are tracked in [hardware notes](hardware.md). Record results in `docs/bench-results/` with the board, power supply, cooling and image commit. Results so far: [2026-12-01, first run, invalid because of the governor](bench-results/2026-12-01-rpi3b-baseline.md).
 
 The board has no real-time clock. Set it from the PC before a run so that the report's timestamp is right:
 

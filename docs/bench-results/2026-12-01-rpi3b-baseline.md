@@ -1,6 +1,6 @@
 # Performance baseline: Raspberry Pi 3 Model B — 2026-12-01 (first run)
 
-First `dashtsumugi-bench` run on the bench board: dev image from PR #23 (`c534b7b`), installed with `deploy-dev.sh --rootfs`. Board: Raspberry Pi 3 Model B Rev 1.2, kernel 6.6.28-v8, no heatsink recorded, power supply not recorded.
+First `dashtsumugi-bench` run on the bench board: dev image from PR #23 (`c534b7b`), installed with `deploy-dev.sh --rootfs`. Board: Raspberry Pi 3 Model B Rev 1.2, kernel 6.6.28-v8, bare board with no heatsink or case, 5 V 3 A power supply, open air at room temperature.
 
 **This run is not representative of the board's performance.** The kernel's default CPU frequency governor was `powersave`, which pinned the CPU at its 600 MHz minimum instead of 1200 MHz for the whole run. `S05dashtsumugi-cpufreq` now selects `schedutil` (or `ondemand`) at boot; the numbers below must be re-measured.
 
