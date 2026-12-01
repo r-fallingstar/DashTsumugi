@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# Runs ON THE BOARD via scripts/deploy-dev.sh --rootfs; reads a gzip tar of the
+# Runs ON THE BOARD via scripts/deploy-dev.sh --rootfs; reads a tar of the
 # new root file system on stdin. Development images only, no rollback.
 # Sent base64-encoded so no shell quoting survives a Windows ssh.exe command line.
 # Expects KREL (kernel release of the new build), BOOT_SUMS (sha256sum lines for
@@ -37,7 +37,7 @@ fi
 # 3. Unpack into a staging directory on the same file system.
 rm -rf "$stage"
 mkdir -p "$stage"
-tar -xzf - -C "$stage"
+tar -xf - -C "$stage"
 # 4. Move entries into place. rename() replaces files atomically, so running
 #    programs keep their old copy until they restart.
 cd "$stage"
@@ -53,5 +53,7 @@ find . ! -type d | while IFS= read -r f; do
 done
 cd /
 rm -rf "$stage"
+# Permissions Buildroot applies through its device table when it makes the image.
+chmod 4755 "$R/bin/busybox" 2>/dev/null || true
 sync
 echo "Root file system updated; reboot to restart all services."

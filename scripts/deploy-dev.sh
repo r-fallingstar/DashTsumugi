@@ -29,8 +29,12 @@ if [[ $rootfs == 1 ]]; then
   krel=$(ls "$out/target/lib/modules")
   echo "Copying $(du -sh "$out/target" | cut -f1) root file system to $host (dev image $(sed -n 's/^dashtsumugi_commit=//p' "$out/legal-info/build-info.txt" | cut -c1-7))..."
   # Board-local state stays: SSH host keys, root's home, and runtime directories.
+  # Buildroot's target/ is owned by the build user (the image gets root
+  # ownership via fakeroot), so archive everything as root. The board's
+  # BusyBox tar has no gzip support, so the stream is uncompressed.
   tar -C "$out/target" --exclude=./etc/dropbear --exclude=./root --exclude=./dev --exclude=./proc \
-      --exclude=./sys --exclude=./run --exclude=./tmp --exclude=./var -czf - . |
+      --exclude=./sys --exclude=./run --exclude=./tmp --exclude=./var \
+      --format=gnu --owner=0 --group=0 --numeric-owner -cf - . |
     "$ssh_cmd" -o ConnectTimeout=10 "root@$host" \
       "KREL=$krel NEED_KB=$(du -sk "$out/target" | cut -f1) BOOT_SUMS=\$(echo $(printf '%s\n' "$boot_sums" | base64 -w0) | base64 -d) sh -c \"\$(echo $(base64 -w0 < "$repo/scripts/rootfs-sync-remote.sh") | base64 -d)\""
   echo "Reboot the board to finish:  ssh root@$host reboot"
