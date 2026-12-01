@@ -16,10 +16,14 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Shell syntax
-        run: bash -n scripts/build-image.sh
+        run: |
+          bash -n scripts/build-image.sh
+          bash -n os/buildroot/board/raspberrypi3-64/post-image.sh
       - name: Fetch pinned upstream for configuration check only
         run: |
           version=$(cat os/buildroot/version.txt)
           git clone --depth 1 --branch "$version" https://gitlab.com/buildroot.org/buildroot.git "$RUNNER_TEMP/buildroot"
-      - name: Check configuration
+      - name: Check configuration (bench)
         run: bash scripts/build-image.sh "$RUNNER_TEMP/buildroot" configure
+      - name: Check configuration (dev)
+        run: DASHTSUMUGI_VARIANT=dev bash scripts/build-image.sh "$RUNNER_TEMP/buildroot" configure

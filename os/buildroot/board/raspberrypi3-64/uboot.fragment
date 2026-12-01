@@ -1,0 +1,5 @@
+# DashTsumugi U-Boot config fragment on top of rpi_3_defconfig.
+# Keep a short boot delay for serial diagnostics and skip default USB preboot
+# scanning so SD boot stays fast.
+CONFIG_BOOTDELAY=1
+# CONFIG_USE_PREBOOT is not set
