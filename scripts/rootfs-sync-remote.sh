@@ -26,7 +26,9 @@ if [ -z "${SKIP_BOOT_CHECK:-}" ]; then
   fi
   umount "$boot" 2>/dev/null || true
 fi
-# 2. The staging copy needs room next to the current files.
+# 2. The staging copy needs room next to the current files. Remove a staging
+#    directory left by an interrupted run first.
+rm -rf "$stage"
 if [ -n "${NEED_KB:-}" ]; then
   avail=$(df -k "$R/" | awk 'NR == 2 { print $4 }')
   if [ "$avail" -lt "$NEED_KB" ]; then

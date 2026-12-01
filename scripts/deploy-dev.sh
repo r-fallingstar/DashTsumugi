@@ -7,8 +7,8 @@
 #
 # Usage: bash scripts/deploy-dev.sh BOARD_IP_OR_HOSTNAME
 #        bash scripts/deploy-dev.sh --rootfs BOARD_IP_OR_HOSTNAME
-# --rootfs copies the whole root file system of the last dev image build
-# (out/rpi3-arm64-dev/target) to the board and asks for a reboot: use it after
+# --rootfs copies the root file system files that differ between the last dev
+# image build (out/rpi3-arm64-dev/target) and the board and asks for a reboot: use it after
 # adding packages or changing init scripts. It refuses if the boot partition
 # (kernel, device trees, firmware config) changed; then re-flash instead.
 # Both forms also set the board's clock from this PC: the board has no RTC and
@@ -29,16 +29,42 @@ if [[ $rootfs == 1 ]]; then
   # The kernel image embeds its build time, so compare its release instead.
   boot_sums=$(cd "$out/images" && sha256sum ./*.dtb | sed 's#  \./#  #'; cd "$out/images/rpi-firmware" && sha256sum config.txt cmdline.txt)
   krel=$(ls "$out/target/lib/modules")
-  echo "Copying $(du -sh "$out/target" | cut -f1) root file system to $host (dev image $(sed -n 's/^dashtsumugi_commit=//p' "$out/legal-info/build-info.txt" | cut -c1-7))..."
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
   # Board-local state stays: SSH host keys, root's home, and runtime directories.
+  (cd "$out/target" && find . \( -path ./etc/dropbear -o -path ./root -o -path ./dev -o -path ./proc \
+      -o -path ./sys -o -path ./run -o -path ./tmp -o -path ./var \) -prune -o \( -type f -o -type l \) -print |
+    sed 's#^\./##' | LC_ALL=C sort) > "$tmp/all"
+  (cd "$out/target" && while IFS= read -r f; do [ -L "$f" ] || printf '%s\n' "$f"; done < "$tmp/all" |
+    tr '\n' '\0' | xargs -0 -r sha256sum) | LC_ALL=C sort > "$tmp/local"
+  echo "Comparing $(wc -l < "$tmp/all") files with $host (dev image $(sed -n 's/^dashtsumugi_commit=//p' "$out/legal-info/build-info.txt" | cut -c1-7))..."
+  # Only changed files are sent: the root file system is too small to stage a
+  # full copy next to the current one.
+  # Remote commands are sent base64-encoded: Windows ssh.exe command lines do
+  # not preserve shell quoting reliably.
+  hash_cmd='cd "${R:-/}"; while IFS= read -r f; do if [ -f "$f" ] && [ ! -L "$f" ]; then sha256sum "$f"; fi; done'
+  "$ssh_cmd" -o ConnectTimeout=10 "root@$host" "sh -c \"\$(echo $(printf '%s' "$hash_cmd" | base64 -w0) | base64 -d)\"" \
+    < <(cut -c67- "$tmp/local") | LC_ALL=C sort > "$tmp/board"
+  { LC_ALL=C comm -23 "$tmp/local" "$tmp/board" | cut -c67-
+    # Symbolic links are cheap: always send them.
+    while IFS= read -r f; do [ -L "$out/target/$f" ] && printf '%s\n' "$f"; done < "$tmp/all"
+  } > "$tmp/send"
+  changed=$(LC_ALL=C comm -23 "$tmp/local" "$tmp/board" | wc -l)
+  if [[ $changed == 0 ]]; then
+    echo "No file contents differ; nothing to install."
+    exit 0
+  fi
+  need_kb=$(cd "$out/target" && tr '\n' '\0' < "$tmp/send" | du -ck --files0-from=- | tail -n 1 | cut -f1)
+  echo "Sending $changed changed files (${need_kb} KB):"
+  LC_ALL=C comm -23 "$tmp/local" "$tmp/board" | cut -c67- | sed 's#^#  /#' | head -n 20
+  [[ $changed -le 20 ]] || echo "  ... and $((changed - 20)) more"
   # Buildroot's target/ is owned by the build user (the image gets root
-  # ownership via fakeroot), so archive everything as root. The board's
-  # BusyBox tar has no gzip support, so the stream is uncompressed.
-  tar -C "$out/target" --exclude=./etc/dropbear --exclude=./root --exclude=./dev --exclude=./proc \
-      --exclude=./sys --exclude=./run --exclude=./tmp --exclude=./var \
-      --format=gnu --owner=0 --group=0 --numeric-owner -cf - . |
+  # ownership via fakeroot), so archive as root. The board's BusyBox tar has
+  # no gzip support, so the stream is uncompressed.
+  tar -C "$out/target" --format=gnu --owner=0 --group=0 --numeric-owner --no-recursion \
+      --verbatim-files-from -T "$tmp/send" -cf - |
     "$ssh_cmd" -o ConnectTimeout=10 "root@$host" \
-      "date -s @$(date +%s) >/dev/null; KREL=$krel NEED_KB=$(du -sk "$out/target" | cut -f1) BOOT_SUMS=\$(echo $(printf '%s\n' "$boot_sums" | base64 -w0) | base64 -d) sh -c \"\$(echo $(base64 -w0 < "$repo/scripts/rootfs-sync-remote.sh") | base64 -d)\""
+      "date -s @$(date +%s) >/dev/null; KREL=$krel NEED_KB=$need_kb BOOT_SUMS=\$(echo $(printf '%s\n' "$boot_sums" | base64 -w0) | base64 -d) sh -c \"\$(echo $(base64 -w0 < "$repo/scripts/rootfs-sync-remote.sh") | base64 -d)\""
   echo "Reboot the board to finish:  ssh root@$host reboot"
   exit 0
 fi

@@ -117,6 +117,6 @@ DASHTSUMUGI_SSH=/mnt/c/Windows/System32/OpenSSH/ssh.exe bash scripts/deploy-dev.
 ssh root@192.168.1.23 reboot
 ```
 
-`--rootfs` unpacks into a staging directory on the board, then renames each file into place, so running programs are not disturbed. It keeps the board's SSH host keys, `/root` and runtime directories. It refuses to run if the kernel, device trees or firmware configuration differ from the board's boot partition, or if there is not enough free space; re-flash in those cases. Files removed from the build are not deleted on the board. There is no rollback.
+`--rootfs` compares SHA-256 hashes of the build's files with the board's and sends only the files that differ, plus symbolic links. The root partition has no room for a second full copy. The files are unpacked into a staging directory on the board, then renamed into place, so running programs are not disturbed. It keeps the board's SSH host keys, `/root` and runtime directories. It refuses to run if the kernel, device trees or firmware configuration differ from the board's boot partition, or if there is not enough free space; re-flash in those cases. Files removed from the build are not deleted on the board. There is no rollback.
 
 The app-only form above cross-compiles with the dev image's toolchain, replaces `/usr/bin/dashtsumugi`, runs the smoke check and redraws the logo. Kernel or boot-file changes still need a re-flash until A/B updates exist.
