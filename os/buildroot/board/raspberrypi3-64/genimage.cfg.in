@@ -8,12 +8,15 @@ image boot.vfat {
 	size = 32M
 }
 
+# p4 data: SSH host keys, RAUC status, uploaded bundles, bench reports.
+# Large enough to hold an update bundle next to other state.
 image data.ext4 {
 	ext4 {
 		label = "data"
+		use-mke2fs = true
 	}
 
-	size = 64M
+	size = 512M
 }
 
 image sdcard.img {
@@ -31,9 +34,11 @@ image sdcard.img {
 		image = "rootfs.ext4"
 	}
 
+	# Slot B starts as a copy of A, so a fallback slot is bootable from the
+	# first boot; RAUC replaces it with the first update.
 	partition rootfs-b {
 		partition-type = 0x83
-		size = 256M
+		image = "rootfs.ext4"
 	}
 
 	partition data {

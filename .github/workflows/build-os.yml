@@ -20,6 +20,9 @@ jobs:
           bash -n scripts/build-image.sh
           bash -n scripts/ota-keygen.sh
           bash -n scripts/build-bundle.sh
+          bash -n scripts/ota-push.sh
+          bash -n scripts/deploy-dev.sh
+          sh -n scripts/rootfs-sync-remote.sh
           bash -n os/buildroot/board/raspberrypi3-64/post-build.sh
           bash -n os/buildroot/board/raspberrypi3-64/post-image.sh
       - name: Fetch pinned upstream for configuration check only

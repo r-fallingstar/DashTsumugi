@@ -1,0 +1,17 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# /boot/firmware (p1) and /data (p4) are mounted from /etc/fstab by "mount -a"
+# before the init scripts run. Create the directories that live on /data
+# (ADR 0003): they survive A/B slot switches.
+case "$1" in
+  start)
+    grep -q ' /data ' /proc/mounts ||
+      echo "dashtsumugi: /data is not mounted; state will not survive updates" >/dev/console
+    grep -q ' /boot/firmware ' /proc/mounts ||
+      echo "dashtsumugi: boot partition not mounted; A/B status cannot be updated" >/dev/console
+    mkdir -p /data/dropbear /data/bench /data/ota
+    chmod 700 /data/dropbear
+    ;;
+  stop) ;;
+  *) exit 1 ;;
+esac

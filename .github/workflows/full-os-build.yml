@@ -56,7 +56,8 @@ jobs:
           BR2_DL_DIR: ${{ runner.temp }}/buildroot-dl
           BR2_CCACHE_DIR: ${{ runner.temp }}/buildroot-ccache
           DASHTSUMUGI_CCACHE: '1'
-          DASHTSUMUGI_RAUC_KEYRING: ${{ runner.temp }}/rauc-keys/dev-ca.cert.pem
+          DASHTSUMUGI_RAUC_CERT: ${{ runner.temp }}/rauc-keys/dev-ca.cert.pem
+          DASHTSUMUGI_RAUC_KEY: ${{ runner.temp }}/rauc-keys/dev-ca.key.pem
         run: |
           start=$(date +%s)
           bash scripts/build-image.sh "$RUNNER_TEMP/buildroot" build
@@ -81,12 +82,19 @@ jobs:
           grep -qx 'compatible=dashtsumugi-rpi3' "$out/target/etc/rauc/system.conf"
           grep -q '^/boot/firmware/uboot\.env ' "$out/target/etc/fw_env.config"
           test -x "$out/host/bin/rauc"
-          DASHTSUMUGI_RAUC_CERT="$RUNNER_TEMP/rauc-keys/dev-ca.cert.pem" \
-            DASHTSUMUGI_RAUC_KEY="$RUNNER_TEMP/rauc-keys/dev-ca.key.pem" \
-            bash scripts/build-bundle.sh "$RUNNER_TEMP/ci-test.raucb"
-          test -s "$RUNNER_TEMP/ci-test.raucb"
-          "$out/host/bin/rauc" info --keyring="$RUNNER_TEMP/rauc-keys/dev-ca.cert.pem" "$RUNNER_TEMP/ci-test.raucb"
-          rm -f "$RUNNER_TEMP/ci-test.raucb" "$RUNNER_TEMP/ci-test.raucb.sha256"
+          # The bundle written by build-image.sh must verify against the
+          # keyring inside the image; no private key may end up in it.
+          bundle=$(ls "$out"/dist/*.raucb)
+          "$out/host/bin/rauc" info --keyring="$out/target/etc/rauc/keyring.pem" "$bundle"
+          cmp "$out/target/etc/rauc/keyring.pem" "$RUNNER_TEMP/rauc-keys/dev-ca.cert.pem"
+          ! grep -rl 'PRIVATE KEY' "$out/target/etc" "$out/images/rpi-firmware"
+          grep -qx 'bundle-formats=-plain' "$out/target/etc/rauc/system.conf"
+          # boot.scr adds root= for the selected slot; U-Boot's full default
+          # environment must be in uboot.env (bootcmd, load addresses).
+          ! grep -q 'root=' "$out/images/rpi-firmware/cmdline.txt"
+          strings "$out/images/uboot.env" | grep -q '^bootcmd='
+          strings "$out/images/uboot.env" | grep -q '^kernel_addr_r='
+          test -x "$out/target/etc/init.d/S01dashtsumugi-data"
           test -x "$out/target/usr/bin/dashtsumugi"
           readelf -h "$out/target/usr/bin/dashtsumugi" | grep -E 'Machine:.*AArch64'
           test -x "$out/target/etc/init.d/S99dashtsumugi"
@@ -101,6 +109,7 @@ jobs:
               test -x "$out/target/$f"
             done
             grep -qx 'DROPBEAR_ARGS="-s"' "$out/target/etc/default/dropbear"
+            test "$(readlink "$out/target/etc/dropbear")" = /data/dropbear
             grep -qx 'options brcmfmac feature_disable=0x82000' "$out/target/etc/modprobe.d/brcmfmac.conf"
             # VideoCore H.264 codec module used by dashtsumugi-bench.
             find "$out/target/lib/modules" -name 'bcm2835-codec.ko*' | grep -q .
@@ -130,7 +139,7 @@ jobs:
             echo 'Build only; physical boot and redistribution audit remain pending.'
             echo 'No image, firmware, source archive or license bundle is uploaded.'
             echo '~~~'
-            ls -lh "$out/images/sdcard.img" "$out/dist/"*.xz
+            ls -lh "$out/images/sdcard.img" "$out/dist/"*.xz "$out/dist/"*.raucb
             cat "$out/dist/SHA256SUMS"
             echo '~~~'
             echo "### Build time: $(( BUILD_SECONDS / 60 )) min $(( BUILD_SECONDS % 60 )) s"

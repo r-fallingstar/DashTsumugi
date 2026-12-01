@@ -37,6 +37,10 @@ Set `BR2_DL_DIR` to a persistent directory to reuse downloaded source tarballs b
 
 `build-image.sh` cleans the output directory's build products when the Buildroot configuration changed since the last build of that directory, because Buildroot does not rebuild packages that were already built. Downloads and ccache are kept.
 
+## Boot and partitions
+
+The Pi firmware starts U-Boot, which boots one of two root file system slots ([A/B updates](ota.md)). The SD card has four partitions: boot (FAT), rootfs A, rootfs B and data. Each build also writes a signed update bundle (`.raucb`) to `dist/`, signed with a development key in `~/.dashtsumugi/keys` that is created on first use (`scripts/ota-keygen.sh`) and must not be committed.
+
 ## Image variants
 
 `DASHTSUMUGI_VARIANT=bench` (the default) has no network services and no login. `DASHTSUMUGI_VARIANT=dev` adds Wi-Fi/Ethernet, key-only SSH and app deployment over the network, and builds into `out/rpi3-arm64-dev`. See [development image](dev-image.md). Never distribute dev images.
