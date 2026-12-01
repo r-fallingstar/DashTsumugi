@@ -50,6 +50,24 @@ settings = {
     "BR2_SYSTEM_DHCP": '""',
     "BR2_TARGET_ENABLE_ROOT_LOGIN": "n",
     "BR2_CCACHE": "y" if ccache else "n",
+    # Boot via U-Boot; kernel Image lives in /boot/Image inside the rootfs
+    # so A/B updates can atomically switch kernel and userspace together.
+    "BR2_PACKAGE_RPI_FIRMWARE_CONFIG_FILE": '"$(BR2_EXTERNAL_DASHTSUMUGI_PATH)/board/raspberrypi3-64/config_3_64bit.txt"',
+    "BR2_ROOTFS_POST_IMAGE_SCRIPT": '"$(BR2_EXTERNAL_DASHTSUMUGI_PATH)/board/raspberrypi3-64/post-image.sh"',
+    "BR2_LINUX_KERNEL_INSTALL_TARGET": "y",
+    "BR2_TARGET_ROOTFS_EXT2_SIZE": '"256M"',
+    "BR2_TARGET_UBOOT": "y",
+    "BR2_TARGET_UBOOT_BUILD_SYSTEM_KCONFIG": "y",
+    "BR2_TARGET_UBOOT_LATEST_VERSION": "y",
+    "BR2_TARGET_UBOOT_BOARD_DEFCONFIG": '"rpi_3"',
+    "BR2_TARGET_UBOOT_CONFIG_FRAGMENT_FILES": '"$(BR2_EXTERNAL_DASHTSUMUGI_PATH)/board/raspberrypi3-64/uboot.fragment"',
+    "BR2_TARGET_UBOOT_FORMAT_BIN": "y",
+    "BR2_TARGET_UBOOT_NEEDS_OPENSSL": "y",
+    "BR2_TARGET_UBOOT_NEEDS_GNUTLS": "y",
+    "BR2_TARGET_UBOOT_NEEDS_UTIL_LINUX": "y",
+    "BR2_PACKAGE_HOST_UBOOT_TOOLS": "y",
+    "BR2_PACKAGE_HOST_UBOOT_TOOLS_BOOT_SCRIPT": "y",
+    "BR2_PACKAGE_HOST_UBOOT_TOOLS_BOOT_SCRIPT_SOURCE": '"$(BR2_EXTERNAL_DASHTSUMUGI_PATH)/board/raspberrypi3-64/boot.cmd"',
 }
 if ccache:
     settings["BR2_CCACHE_INITIAL_SETUP"] = '"--max-size=3G"'
@@ -59,8 +77,8 @@ lines.extend("# " + key + " is not set" if value == "n" else key + "=" + value f
 p.write_text("\n".join(lines) + "\n")
 PY
 make "${args[@]}" olddefconfig
-for setting in BR2_PACKAGE_DASHTSUMUGI BR2_INIT_BUSYBOX BR2_aarch64; do
-  grep -qx "$setting=y" "$out/.config"
+for setting in BR2_PACKAGE_DASHTSUMUGI BR2_INIT_BUSYBOX BR2_aarch64 BR2_LINUX_KERNEL_INSTALL_TARGET BR2_TARGET_UBOOT BR2_TARGET_UBOOT_FORMAT_BIN BR2_PACKAGE_HOST_UBOOT_TOOLS_BOOT_SCRIPT; do
+  grep -qx "$setting=y" "$out/.config" || { echo "$setting not enabled" >&2; exit 1; }
 done
 if [[ $variant == dev ]]; then
   for setting in BR2_PACKAGE_DASHTSUMUGI_DEV BR2_PACKAGE_DASHTSUMUGI_BENCH BR2_PACKAGE_FFMPEG BR2_PACKAGE_STRESS_NG BR2_PACKAGE_DROPBEAR BR2_PACKAGE_WPA_SUPPLICANT BR2_PACKAGE_BRCMFMAC_SDIO_FIRMWARE_RPI_WIFI; do

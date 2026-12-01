@@ -60,6 +60,10 @@ jobs:
         run: |
           out=$OUT
           test -s "$out/images/sdcard.img"
+          test -s "$out/images/u-boot.bin"
+          test -s "$out/images/boot.scr"
+          test -s "$out/target/boot/Image"
+          grep -qx 'kernel=u-boot.bin' "$out/images/rpi-firmware/config.txt"
           test -x "$out/target/usr/bin/dashtsumugi"
           readelf -h "$out/target/usr/bin/dashtsumugi" | grep -E 'Machine:.*AArch64'
           test -x "$out/target/etc/init.d/S99dashtsumugi"

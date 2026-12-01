@@ -1,0 +1,22 @@
+# DashTsumugi Raspberry Pi 3 (64-bit) firmware configuration.
+# Boots U-Boot (u-boot.bin), which loads /boot/Image from the active rootfs slot.
+
+start_file=start.elf
+fixup_file=fixup.dat
+
+kernel=u-boot.bin
+
+# Disable overscan assuming the display supports displaying the full resolution.
+disable_overscan=1
+
+# How much memory in MB to assign to the GPU on Pi models having
+# 256, 512 or 1024 MB total memory.
+gpu_mem_256=100
+gpu_mem_512=100
+gpu_mem_1024=100
+
+# Enable UART0 for serial console on ttyAMA0.
+dtoverlay=miniuart-bt
+
+# Enable 64-bit mode.
+arm_64bit=1

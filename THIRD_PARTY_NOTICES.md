@@ -11,6 +11,7 @@ The local bench image built by `scripts/build-image.sh` (Buildroot `raspberrypi3
 | Component | Role in image | License (as declared by Buildroot) | Notes |
 | --- | --- | --- | --- |
 | Buildroot 2025.02.20 | Build system (not on target) | GPL-2.0+ | Tree saved as `legal-info/buildroot-<version>.tar.gz` |
+| Das U-Boot 2025.01 | Bootloader (`u-boot.bin`) | GPL-2.0+ | Source tarball saved by legal-info |
 | Linux kernel (raspberrypi/linux fork, pinned revision) | Kernel, device trees | GPL-2.0 | Source tarball saved by legal-info |
 | BusyBox | init and base commands | GPL-2.0, bzip2-1.0.6 | |
 | glibc | C library | GPL-2.0+ (programs), LGPL-2.1+, BSD-3-Clause, MIT (library) | |
