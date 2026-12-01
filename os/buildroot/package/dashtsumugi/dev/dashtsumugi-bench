@@ -89,7 +89,7 @@ if command -v stress-ng >/dev/null; then
   done
   out "| after | $(temp_c) | $(freq_mhz) | $(throttled) |"
   out ""
-  out "Pi 3 firmware soft-limits the clock from 60 °C and throttles hard at 80-85 °C. Flags: bit 0 under-voltage now, bit 1 frequency capped, bit 2 throttled; bits 16-18 the same since boot."
+  out "The firmware throttles in the 80-85 °C range (the Pi 3 B+ also soft-limits from 60 °C). Flags: bit 0 under-voltage now, bit 1 frequency capped, bit 2 throttled; bits 16-18 the same since boot."
 fi
 
 section "SD card"

@@ -14,7 +14,7 @@ Working notes for the in-vehicle build. Nothing here is a validated design; see 
 
 ### Enclosure: thermal
 
-- At half clock with no heatsink, 3 minutes of 4-core load took the SoC from 47 °C to 68 °C ([bench results](bench-results/2026-12-01-rpi3b-baseline.md)). The Pi 3 firmware lowers the clock from about 60 °C and throttles hard near 80–85 °C, so a closed box needs a heatsink and an air path.
+- With no heatsink, at full clock and room temperature, a 4-core load took the SoC to 82 °C within a minute and to a peak of 83.8 °C ([bench results](bench-results/2026-12-01-rpi3b-baseline.md)). That is at the edge of the firmware's 80–85 °C throttling range, so a closed box in a car needs a heatsink and an air path, and possibly a fan.
 - A parked car's cabin and dashboard can exceed 60–80 °C in summer, which is above the softening point of PLA. Prefer PETG, or ASA/ABS, and check that the material is rated for the location (sun load, behind the dash).
 - Re-run `dashtsumugi-bench` inside the closed enclosure at the highest expected ambient temperature. The sustained-load table should show no clock drop and throttle flags `0`.
 

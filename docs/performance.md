@@ -33,11 +33,11 @@ Not covered yet: 3D/GPU rendering, which needs the vc4 KMS display stack and Mes
 ## Reading the results
 
 - **Throttle flags** should read `0x0`. Bit 16 (`0x10000`) means under-voltage has occurred since boot: use a better 5 V supply before trusting other numbers. Bits 17 and 18 mean the clock was capped or throttled.
-- **Sustained load**: the Pi 3 starts reducing the clock at around 60 °C (soft limit) and throttles hard near 80–85 °C. A falling clock in the table means a heatsink or airflow is needed in the enclosure.
+- **Sustained load**: the firmware throttles the CPU in the 80–85 °C range; the Pi 3 B+ also has a soft limit at 60 °C. A falling clock or non-zero flags in the table mean the enclosure needs a heatsink or airflow.
 - **H.264 decode speed** is relative to real time at 30 fps. Hardware decoding above 1.0x at 1080p leaves room for projection; software decoding is shown to quantify the hardware decoder's benefit.
 - Bogo-op scores are only comparable between runs of this tool on the same image.
 
-Enclosure and power plans are tracked in [hardware notes](hardware.md). Record results in `docs/bench-results/` with the board, power supply, cooling and image commit. Results so far: [2026-12-01, first run, invalid because of the governor](bench-results/2026-12-01-rpi3b-baseline.md).
+Enclosure and power plans are tracked in [hardware notes](hardware.md). Record results in `docs/bench-results/` with the board, power supply, cooling and image commit. Results so far: [2026-12-01, Pi 3 B, no heatsink](bench-results/2026-12-01-rpi3b-baseline.md).
 
 The board has no real-time clock. Set it from the PC before a run so that the report's timestamp is right:
 
