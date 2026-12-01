@@ -8,7 +8,7 @@
 set -e
 R=${R:-}
 stage="$R/root/rootfs-new"
-boot="$R/boot"
+boot="$R/boot/firmware"
 # 1. The boot partition (kernel, device trees, firmware config) is not updated
 #    here; refuse if the new build changed it.
 if [ -z "${SKIP_BOOT_CHECK:-}" ]; then
@@ -17,14 +17,17 @@ if [ -z "${SKIP_BOOT_CHECK:-}" ]; then
     exit 3
   fi
   mkdir -p "$boot"
-  grep -q " $boot " /proc/mounts 2>/dev/null || mount -t vfat -o ro /dev/mmcblk0p1 "$boot"
+  mounted_here=0
+  if ! grep -q " $boot " /proc/mounts 2>/dev/null; then
+    mount -t vfat -o ro /dev/mmcblk0p1 "$boot" && mounted_here=1
+  fi
   if ! (cd "$boot" && echo "$BOOT_SUMS" | sha256sum -c >/dev/null 2>&1); then
     (cd "$boot" && echo "$BOOT_SUMS" | sha256sum -c 2>&1 | grep -v ': OK$') >&2 || true
-    umount "$boot" 2>/dev/null || true
+    [ $mounted_here = 0 ] || umount "$boot" 2>/dev/null || true
     echo "Boot partition differs from the new build: re-flash the SD card instead." >&2
     exit 3
   fi
-  umount "$boot" 2>/dev/null || true
+  [ $mounted_here = 0 ] || umount "$boot" 2>/dev/null || true
 fi
 # 2. The staging copy needs room next to the current files. Remove a staging
 #    directory left by an interrupted run first.

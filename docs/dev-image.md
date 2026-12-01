@@ -62,7 +62,7 @@ Then, from WSL Ubuntu on a PC on the same network:
 ssh root@192.168.1.23
 ```
 
-The first connection asks you to confirm the host key; answer `yes`. The key is regenerated if the board is re-flashed, and SSH will then warn that the host key changed. In that case, remove the old entry:
+The first connection asks you to confirm the host key; answer `yes`. The host key is kept on the data partition, so A/B updates keep it, but re-flashing the SD card creates a new one and SSH will then warn that the host key changed. In that case, remove the old entry:
 
 ```sh
 ssh-keygen -R 192.168.1.23
@@ -95,6 +95,8 @@ C:\Windows\System32\OpenSSH\ssh-add.exe
 Setting `networkingMode=mirrored` under `[wsl2]` in `%USERPROFILE%\.wslconfig` (Windows 11) lets WSL join the LAN directly in many setups.
 
 ## 5. Update the app without re-flashing
+
+For full system updates with rollback, use the signed A/B bundles described in [A/B updates](ota.md). The commands below change the running slot in place.
 
 Requires CMake on the build PC (`sudo apt-get install -y cmake`).
 

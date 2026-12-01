@@ -19,6 +19,19 @@ splash() {
     say "$error"
   fi
 }
+# A/B updates (ADR 0003): after an update, the new slot only keeps booting if
+# this check passes; otherwise U-Boot falls back to the other slot once the
+# boot attempts run out. Only acts when booted through the A/B boot script.
+rauc_mark() {
+  command -v rauc >/dev/null || return 0
+  slot=$(sed -n 's/.*rauc\.slot=\([A-Z]\).*/\1/p' /proc/cmdline)
+  [ -n "$slot" ] || return 0
+  if rauc status "mark-$1" >/dev/null 2>&1; then
+    say "DashTsumugi: slot $slot marked $1"
+  else
+    say "DashTsumugi: could not mark slot $slot $1 (rauc status mark-$1 failed)"
+  fi
+}
 case "$1" in
   start)
     splash
@@ -30,8 +43,10 @@ case "$1" in
     [ -x /usr/libexec/dashtsumugi/announce-ip ] && /usr/libexec/dashtsumugi/announce-ip &
     if [ "$status" -eq 0 ]; then
       say "DashTsumugi bench smoke: PASS (uptime ${uptime}s)"
+      rauc_mark good
     else
       say "DashTsumugi bench smoke: FAIL (exit $status, uptime ${uptime}s)"
+      rauc_mark bad
       exit 1
     fi
     ;;

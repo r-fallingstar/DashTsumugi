@@ -71,7 +71,12 @@ settings = {
     "BR2_PACKAGE_HOST_UBOOT_TOOLS_BOOT_SCRIPT": "y",
     "BR2_PACKAGE_HOST_UBOOT_TOOLS_BOOT_SCRIPT_SOURCE": '"$(BR2_EXTERNAL_DASHTSUMUGI_PATH)/board/raspberrypi3-64/boot.cmd"',
     "BR2_PACKAGE_HOST_UBOOT_TOOLS_ENVIMAGE": "y",
-    "BR2_PACKAGE_HOST_UBOOT_TOOLS_ENVIMAGE_SOURCE": '"$(BR2_EXTERNAL_DASHTSUMUGI_PATH)/board/raspberrypi3-64/uboot-env.txt"',
+    # Empty source: U-Boot's complete default environment. A file with only the
+    # A/B counters would replace the defaults (bootcmd, load addresses) when
+    # U-Boot imports it. boot.scr adds BOOT_ORDER and the counters on first boot.
+    "BR2_PACKAGE_HOST_UBOOT_TOOLS_ENVIMAGE_SOURCE": '""',
+    # The firmware's command line without root=; boot.scr adds the slot's root.
+    "BR2_PACKAGE_RPI_FIRMWARE_CMDLINE_FILE": '"$(BR2_EXTERNAL_DASHTSUMUGI_PATH)/board/raspberrypi3-64/cmdline.txt"',
     "BR2_PACKAGE_HOST_UBOOT_TOOLS_ENVIMAGE_SIZE": '"0x4000"',
     # RAUC A/B update controller (CLI standalone mode, no D-Bus required on BusyBox init).
     "BR2_PACKAGE_RAUC": "y",
@@ -107,16 +112,18 @@ fi
 rm -f "$prev_config"
 [[ $mode == build ]] || exit 0
 [[ -z $(git -C "$repo" status --porcelain) ]] || { echo "Commit tracked changes before building the image" >&2; exit 1; }
-# Use the local development RAUC public keyring if present (private keys stay on host).
-if [[ -z "${DASHTSUMUGI_RAUC_KEYRING:-}" && -f "$HOME/.dashtsumugi/keys/dev-ca.cert.pem" ]]; then
-  export DASHTSUMUGI_RAUC_KEYRING="$HOME/.dashtsumugi/keys/dev-ca.cert.pem"
+# RAUC signing pair for A/B update bundles (ADR 0003). It stays outside the
+# repository; a development pair is created on first use. The certificate
+# becomes the image's keyring, so a board only accepts bundles signed with the
+# key of the build it was flashed with.
+rauc_cert=${DASHTSUMUGI_RAUC_CERT:-$HOME/.dashtsumugi/keys/dev-ca.cert.pem}
+rauc_key=${DASHTSUMUGI_RAUC_KEY:-$HOME/.dashtsumugi/keys/dev-ca.key.pem}
+if [[ ! -e $rauc_cert && ! -e $rauc_key && -z ${DASHTSUMUGI_RAUC_CERT:-} ]]; then
+  bash "$repo/scripts/ota-keygen.sh" "$(dirname -- "$rauc_cert")"
 fi
-if [[ -n "${DASHTSUMUGI_RAUC_KEYRING:-}" ]]; then
-  export DASHTSUMUGI_RAUC_KEYRING
-  echo "Embedding RAUC keyring: $DASHTSUMUGI_RAUC_KEYRING"
-else
-  echo "Note: no DASHTSUMUGI_RAUC_KEYRING set and ~/.dashtsumugi/keys/dev-ca.cert.pem not found; /etc/rauc/keyring.pem will not be embedded." >&2
-fi
+[[ -s $rauc_cert && -s $rauc_key ]] || { echo "RAUC signing certificate/key missing: $rauc_cert, $rauc_key" >&2; exit 1; }
+export DASHTSUMUGI_RAUC_KEYRING=${DASHTSUMUGI_RAUC_KEYRING:-$rauc_cert}
+echo "Embedding RAUC keyring: $DASHTSUMUGI_RAUC_KEYRING"
 # Stage only the application inputs, outside the source-copy recursion.
 stage="$out/app-source"
 rm -rf -- "$stage"
@@ -166,7 +173,15 @@ cp "$out/.config" "$legal/dashtsumugi.config"
 (cd "$legal" && sha256sum "$(basename -- "$br_archive")" build-info.txt show-info.json dashtsumugi.config > SHA256SUMS.dashtsumugi)
 # Keep the image local until firmware redistribution and corresponding-source review.
 mkdir -p "$out/dist"
-rm -f "$out"/dist/*.img.xz
+rm -f "$out"/dist/*.img.xz "$out"/dist/*.raucb "$out"/dist/*.raucb.sha256
 xz -T2 -c "$out/images/sdcard.img" > "$out/dist/$image"
-(cd "$out/dist" && sha256sum "$image" > SHA256SUMS)
-echo "Local $variant image: $out/dist/$image; legal material: $out/legal-info"
+# Signed A/B update bundle with the same root file system (docs/ota.md).
+bundle="DashTsumugi-rpi3-arm64-$variant-$(git -C "$repo" rev-parse --short=7 HEAD).raucb"
+DASHTSUMUGI_VARIANT=$variant DASHTSUMUGI_RAUC_CERT=$rauc_cert DASHTSUMUGI_RAUC_KEY=$rauc_key \
+  DASHTSUMUGI_OTA_VERSION=$(git -C "$repo" describe --always) \
+  bash "$repo/scripts/build-bundle.sh" "$out/dist/$bundle"
+rm -f "$out/dist/$bundle.sha256"
+(cd "$out/dist" && sha256sum "$image" "$bundle" > SHA256SUMS)
+echo "Local $variant image: $out/dist/$image"
+echo "A/B update bundle: $out/dist/$bundle (install with scripts/ota-push.sh)"
+echo "Legal material: $out/legal-info"

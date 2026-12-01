@@ -32,7 +32,7 @@ if [[ $rootfs == 1 ]]; then
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
   # Board-local state stays: SSH host keys, root's home, and runtime directories.
-  (cd "$out/target" && find . \( -path ./etc/dropbear -o -path ./root -o -path ./dev -o -path ./proc \
+  (cd "$out/target" && find . \( -path ./etc/dropbear -o -path ./root -o -path ./data -o -path ./boot/firmware -o -path ./dev -o -path ./proc \
       -o -path ./sys -o -path ./run -o -path ./tmp -o -path ./var \) -prune -o \( -type f -o -type l \) -print |
     sed 's#^\./##' | LC_ALL=C sort) > "$tmp/all"
   (cd "$out/target" && while IFS= read -r f; do [ -L "$f" ] || printf '%s\n' "$f"; done < "$tmp/all" |

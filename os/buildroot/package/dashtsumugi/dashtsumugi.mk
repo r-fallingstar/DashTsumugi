@@ -20,8 +20,13 @@ define DASHTSUMUGI_INSTALL_DEV_FILES
 	$(INSTALL) -D -m 0755 $(DASHTSUMUGI_DEV_FILES)/announce-ip $(TARGET_DIR)/usr/libexec/dashtsumugi/announce-ip
 	$(INSTALL) -D -m 0644 $(DASHTSUMUGI_DEV_FILES)/dropbear.default $(TARGET_DIR)/etc/default/dropbear
 	$(INSTALL) -D -m 0644 $(DASHTSUMUGI_DEV_FILES)/brcmfmac.conf $(TARGET_DIR)/etc/modprobe.d/brcmfmac.conf
+	# SSH host keys live on /data so they survive A/B updates.
+	rm -rf $(TARGET_DIR)/etc/dropbear
+	ln -s /data/dropbear $(TARGET_DIR)/etc/dropbear
 endef
 DASHTSUMUGI_POST_INSTALL_TARGET_HOOKS += DASHTSUMUGI_INSTALL_DEV_FILES
+# Replace the /etc/dropbear link that the dropbear package installs.
+DASHTSUMUGI_DEPENDENCIES += dropbear
 # Example settings file on the FAT boot partition, editable from any PC.
 DASHTSUMUGI_INSTALL_IMAGES = YES
 DASHTSUMUGI_DEPENDENCIES += rpi-firmware
@@ -43,6 +48,7 @@ DASHTSUMUGI_DEPENDENCIES += rauc uboot-tools
 define DASHTSUMUGI_INSTALL_RAUC_FILES
 	$(INSTALL) -D -m 0644 $(DASHTSUMUGI_RAUC_FILES)/system.conf $(TARGET_DIR)/etc/rauc/system.conf
 	$(INSTALL) -D -m 0644 $(DASHTSUMUGI_RAUC_FILES)/fw_env.config $(TARGET_DIR)/etc/fw_env.config
+	$(INSTALL) -D -m 0755 $(DASHTSUMUGI_RAUC_FILES)/S01dashtsumugi-data $(TARGET_DIR)/etc/init.d/S01dashtsumugi-data
 endef
 DASHTSUMUGI_POST_INSTALL_TARGET_HOOKS += DASHTSUMUGI_INSTALL_RAUC_FILES
 endif
