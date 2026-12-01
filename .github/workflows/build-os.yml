@@ -18,6 +18,9 @@ jobs:
       - name: Shell syntax
         run: |
           bash -n scripts/build-image.sh
+          bash -n scripts/ota-keygen.sh
+          bash -n scripts/build-bundle.sh
+          bash -n os/buildroot/board/raspberrypi3-64/post-build.sh
           bash -n os/buildroot/board/raspberrypi3-64/post-image.sh
       - name: Fetch pinned upstream for configuration check only
         run: |

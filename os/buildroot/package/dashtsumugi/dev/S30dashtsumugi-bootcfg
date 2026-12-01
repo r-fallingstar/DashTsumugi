@@ -5,10 +5,11 @@
 #   dashtsumugi-dev.txt        WIFI_SSID=, WIFI_PSK=, WIFI_COUNTRY= (KEY=VALUE lines)
 #   dashtsumugi-authorized_keys  OpenSSH public keys for root
 # The file is parsed, never executed.
-BOOT=/boot
+BOOT=/boot/firmware
 RUN=/run/dashtsumugi
 CFG=$BOOT/dashtsumugi-dev.txt
 KEYS=$BOOT/dashtsumugi-authorized_keys
+MOUNTED_BY_US=0
 
 BOM=$(printf '\357\273\277')
 
@@ -25,9 +26,12 @@ clean() { sed -e 's/\r$//' -e "1s/^$BOM//" "$1"; }
 mount_boot() {
   mkdir -p "$BOOT"
   grep -q " $BOOT " /proc/mounts && return 0
-  mount -t vfat -o ro,fmask=0177,dmask=0077 /dev/mmcblk0p1 "$BOOT" 2>/dev/null && return 0
+  if mount -t vfat -o ro,fmask=0177,dmask=0077 /dev/mmcblk0p1 "$BOOT" 2>/dev/null; then
+    MOUNTED_BY_US=1
+    return 0
+  fi
   modprobe -q vfat 2>/dev/null; modprobe -q nls_cp437 2>/dev/null; modprobe -q nls_iso8859_1 2>/dev/null
-  mount -t vfat -o ro,fmask=0177,dmask=0077 /dev/mmcblk0p1 "$BOOT"
+  mount -t vfat -o ro,fmask=0177,dmask=0077 /dev/mmcblk0p1 "$BOOT" && MOUNTED_BY_US=1
 }
 
 # Value of KEY from the config, without CR (Windows editors) or a UTF-8 BOM.
@@ -71,7 +75,7 @@ start() {
       log "WIFI_PSK must be 8-63 characters (got ${#psk}); Wi-Fi off"
     fi
   fi
-  umount "$BOOT" 2>/dev/null
+  [ "$MOUNTED_BY_US" -eq 1 ] && umount "$BOOT" 2>/dev/null
   return 0
 }
 

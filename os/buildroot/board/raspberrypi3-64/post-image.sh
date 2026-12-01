@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-only
-# Build the Raspberry Pi 3 64-bit SD card image including U-Boot and boot.scr.
+# Build the Raspberry Pi 3 64-bit A/B SD card image including U-Boot, boot.scr
+# and the initial uboot.env.
 set -e
 
 BOARD_DIR="$(dirname "$0")"
@@ -19,6 +20,11 @@ FILES+=( "${KERNEL}" )
 
 if [ -f "${BINARIES_DIR}/boot.scr" ]; then
 	FILES+=( "boot.scr" )
+fi
+
+if [ -f "${BINARIES_DIR}/uboot-env.bin" ]; then
+	cp "${BINARIES_DIR}/uboot-env.bin" "${BINARIES_DIR}/uboot.env"
+	FILES+=( "uboot.env" )
 fi
 
 BOOT_FILES=$(printf '\\t\\t\\t"%s",\\n' "${FILES[@]}")
