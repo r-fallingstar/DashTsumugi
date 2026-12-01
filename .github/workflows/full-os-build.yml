@@ -63,6 +63,7 @@ jobs:
           test -x "$out/target/usr/bin/dashtsumugi"
           readelf -h "$out/target/usr/bin/dashtsumugi" | grep -E 'Machine:.*AArch64'
           test -x "$out/target/etc/init.d/S99dashtsumugi"
+          test -x "$out/target/etc/init.d/S05dashtsumugi-cpufreq"
           (cd "$out/dist" && sha256sum -c SHA256SUMS)
           xz -t "$out/dist/DashTsumugi-rpi3-arm64-$DASHTSUMUGI_VARIANT.img.xz"
           if [ "$DASHTSUMUGI_VARIANT" = dev ]; then

@@ -15,7 +15,9 @@ quick=0
 [ "${1:-}" = --quick ] && quick=1
 if [ $quick = 1 ]; then cpu_s=10; heat_s=60; else cpu_s=20; heat_s=180; fi
 work=/root/bench-work
-report=/root/bench-$(date +%Y%m%d-%H%M%S).md
+# Without a network time source the clock starts at 1970; deploy-dev.sh sets it.
+if [ "$(date +%Y)" -ge 2024 ]; then stamp=$(date +%Y%m%d-%H%M%S); else stamp=uptime-$(cut -d. -f1 /proc/uptime); fi
+report=/root/bench-$stamp.md
 mkdir -p "$work"
 
 out() { echo "$*" | tee -a "$report"; }
@@ -41,8 +43,9 @@ out "| Model | $(tr -d '\0' </proc/device-tree/model 2>/dev/null) |"
 out "| Kernel | $(uname -r) |"
 out "| CPUs | $(grep -c ^processor /proc/cpuinfo) |"
 out "| Memory | $(awk '/MemTotal/ { printf "%d MB", $2 / 1024 }' /proc/meminfo) total, $(awk '/MemAvailable/ { printf "%d MB", $2 / 1024 }' /proc/meminfo) available |"
-out "| CPU governor | $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo n/a) |"
-out "| CPU max clock | $(awk '{ printf "%d MHz", $1 / 1000 }' /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq 2>/dev/null || echo n/a) |"
+gov=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo n/a)
+out "| CPU governor | $gov$( [ "$gov" = powersave ] && echo ' (pinned to the minimum clock: results are not representative)') |"
+out "| CPU min/max clock | $(awk '{ printf "%d", $1 / 1000 }' /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_min_freq 2>/dev/null)/$(awk '{ printf "%d MHz", $1 / 1000 }' /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq 2>/dev/null) |"
 out "| Idle temperature | $(temp_c) °C |"
 out "| Throttle flags | $(throttled) (0x0 = never under-voltage or throttled since boot) |"
 out "| Root file system | $(df -h / | awk 'NR==2 { print $3 " used of " $2 }') |"
@@ -90,15 +93,23 @@ if command -v stress-ng >/dev/null; then
 fi
 
 section "SD card"
+# BusyBox dd prints no rate, so time it from /proc/uptime (10 ms resolution).
+now() { cut -d' ' -f1 /proc/uptime; }
+rate() { awk -v mb="$1" -v a="$2" -v b="$3" 'BEGIN { d = b - a; if (d <= 0) d = 0.01; printf "%.1f MB/s (%d MB in %.2f s)", mb / d, mb, d }'; }
+free_mb=$(df -m "$work" | awk 'NR == 2 { print $4 }')
+mb=32
+[ "$free_mb" -gt $((mb + 8)) ] || mb=$((free_mb / 2))
+rm -f "$work"/*.mp4
 sync
-w=$(dd if=/dev/zero of="$work/sd.tmp" bs=1M count=64 conv=fsync 2>&1 | tail -n 1)
+t0=$(now); dd if=/dev/zero of="$work/sd.tmp" bs=1M count=$mb conv=fsync 2>/dev/null; t1=$(now)
+sync
 echo 3 >/proc/sys/vm/drop_caches
-r=$(dd if="$work/sd.tmp" of=/dev/null bs=1M 2>&1 | tail -n 1)
+t2=$(now); dd if="$work/sd.tmp" of=/dev/null bs=1M 2>/dev/null; t3=$(now)
 rm -f "$work/sd.tmp"
-out "| Test | dd summary |"
+out "| Test | Result |"
 out "| --- | --- |"
-out "| Write 64 MB, fsync | $w |"
-out "| Read 64 MB, cold cache | $r |"
+out "| Sequential write, fsync | $(rate $mb "$t0" "$t1") |"
+out "| Sequential read, cold cache | $(rate $mb "$t2" "$t3") |"
 
 section "H.264 decoding"
 modprobe -q bcm2835-codec 2>/dev/null || modprobe -q bcm2835_codec 2>/dev/null
