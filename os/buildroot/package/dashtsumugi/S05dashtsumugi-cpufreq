@@ -1,0 +1,20 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# The Raspberry Pi kernel defaults to the "powersave" cpufreq governor, which
+# pins the Pi 3 at its minimum clock (600 MHz instead of 1200 MHz). Scale the
+# clock with load instead.
+case "$1" in
+  start)
+    for policy in /sys/devices/system/cpu/cpufreq/policy*; do
+      [ -w "$policy/scaling_governor" ] || continue
+      available=$(cat "$policy/scaling_available_governors" 2>/dev/null)
+      for gov in schedutil ondemand performance; do
+        case " $available " in
+          *" $gov "*) echo "$gov" >"$policy/scaling_governor"; break ;;
+        esac
+      done
+    done
+    ;;
+  stop) ;;
+  *) exit 1 ;;
+esac

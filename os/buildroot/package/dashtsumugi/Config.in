@@ -21,3 +21,16 @@ config BR2_PACKAGE_DASHTSUMUGI_DEV
 	  keys from the boot partition, brings up DHCP on Ethernet and
 	  Wi-Fi, and starts a key-only SSH server for root. Never
 	  distribute images built with this option.
+
+config BR2_PACKAGE_DASHTSUMUGI_BENCH
+	bool "performance measurement tools"
+	depends on BR2_PACKAGE_DASHTSUMUGI_DEV
+	depends on BR2_PACKAGE_FFMPEG_ARCH_SUPPORTS
+	depends on BR2_TOOLCHAIN_HAS_THREADS # ffmpeg, stress-ng
+	select BR2_PACKAGE_FFMPEG
+	select BR2_PACKAGE_FFMPEG_SWSCALE
+	select BR2_PACKAGE_STRESS_NG
+	help
+	  Installs dashtsumugi-bench, which measures CPU, memory, thermal
+	  behaviour, SD card throughput and H.264 hardware decoding
+	  (V4L2 M2M) on the board. Development images only.

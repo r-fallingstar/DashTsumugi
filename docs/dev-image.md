@@ -7,6 +7,8 @@ The `dev` variant of the bench image is for headless development: no keyboard or
 - the board's SSH address shown on the HDMI screen once it has one
 - `scripts/deploy-dev.sh` to replace the app over SSH without re-flashing ([ADR 0003](adr/0003-ota-updates.md), phase 0)
 
+- `dashtsumugi-bench`, which measures CPU, memory, thermal behaviour, SD card throughput and hardware H.264 decoding ([performance baseline](performance.md))
+
 It also contains the proprietary Broadcom/Cypress Wi-Fi firmware. **Never publish or share a dev image.** The Wi-Fi password is stored in plain text on the SD card: use a test or guest network, and keep the board on a network you trust.
 
 ## 1. Create an SSH key (WSL Ubuntu, once)
@@ -108,4 +110,13 @@ From WSL with Windows OpenSSH (see above):
 DASHTSUMUGI_SSH=/mnt/c/Windows/System32/OpenSSH/ssh.exe bash scripts/deploy-dev.sh 192.168.1.23
 ```
 
-This cross-compiles with the dev image's toolchain, replaces `/usr/bin/dashtsumugi`, runs the smoke check and redraws the logo. Only the app is updated; changes to the OS configuration still need a rebuild and re-flash until A/B updates exist.
+After a dev image rebuild that adds packages or changes init scripts, but not the kernel or boot files, copy the whole root file system instead of re-flashing, then reboot:
+
+```sh
+DASHTSUMUGI_SSH=/mnt/c/Windows/System32/OpenSSH/ssh.exe bash scripts/deploy-dev.sh --rootfs 192.168.1.23
+ssh root@192.168.1.23 reboot
+```
+
+`--rootfs` compares SHA-256 hashes of the build's files with the board's and sends only the files that differ, plus symbolic links. The root partition has no room for a second full copy. The files are unpacked into a staging directory on the board, then renamed into place, so running programs are not disturbed. It keeps the board's SSH host keys, `/root` and runtime directories. It refuses to run if the kernel, device trees or firmware configuration differ from the board's boot partition, or if there is not enough free space; re-flash in those cases. Files removed from the build are not deleted on the board. There is no rollback.
+
+The app-only form above cross-compiles with the dev image's toolchain, replaces `/usr/bin/dashtsumugi`, runs the smoke check and redraws the logo. Kernel or boot-file changes still need a re-flash until A/B updates exist.

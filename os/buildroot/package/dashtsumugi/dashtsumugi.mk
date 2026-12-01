@@ -8,6 +8,7 @@ DASHTSUMUGI_LICENSE = GPL-3.0-only
 DASHTSUMUGI_LICENSE_FILES = LICENSE
 DASHTSUMUGI_CONF_OPTS = -DBUILD_TESTING=OFF
 define DASHTSUMUGI_INSTALL_INIT_SYSV
+	$(INSTALL) -D -m 0755 $(BR2_EXTERNAL_DASHTSUMUGI_PATH)/package/dashtsumugi/S05dashtsumugi-cpufreq $(TARGET_DIR)/etc/init.d/S05dashtsumugi-cpufreq
 	$(INSTALL) -D -m 0755 $(BR2_EXTERNAL_DASHTSUMUGI_PATH)/package/dashtsumugi/S99dashtsumugi $(TARGET_DIR)/etc/init.d/S99dashtsumugi
 endef
 
@@ -27,6 +28,13 @@ DASHTSUMUGI_DEPENDENCIES += rpi-firmware
 define DASHTSUMUGI_INSTALL_IMAGES_CMDS
 	$(INSTALL) -D -m 0644 $(DASHTSUMUGI_DEV_FILES)/dashtsumugi-dev.txt.example $(BINARIES_DIR)/rpi-firmware/dashtsumugi-dev.txt.example
 endef
+endif
+
+ifeq ($(BR2_PACKAGE_DASHTSUMUGI_BENCH),y)
+define DASHTSUMUGI_INSTALL_BENCH
+	$(INSTALL) -D -m 0755 $(DASHTSUMUGI_DEV_FILES)/dashtsumugi-bench $(TARGET_DIR)/usr/bin/dashtsumugi-bench
+endef
+DASHTSUMUGI_POST_INSTALL_TARGET_HOOKS += DASHTSUMUGI_INSTALL_BENCH
 endif
 
 $(eval $(cmake-package))
